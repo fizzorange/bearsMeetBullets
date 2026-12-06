@@ -1,24 +1,29 @@
-extends GMObject
-## obj_furnace: stand in it and hold E to smelt 3 rock into 1 metal.
+class_name Furnace
+extends GameObject
+## Stand in it and hold E to smelt 3 rock into 1 metal (takes 300 ticks).
 
-var furnacetime := 0
+const ROCK_PER_METAL := 3
+const SMELT_TIME := 300
+const SPR_IDLE := "spr_furnace"
+const SPR_BURNING := "spr_furnace_fire"
+
+var smelting := false
 
 
 func _create() -> void:
-	collision_layer = LAYER_ITEM
+	collision_layer = Collision.ITEM
 
 
-func _alarm(index: int) -> void:
-	if index == 0:
-		sprite_index = "spr_furnace"
-		GM.player.metal += 1
-		furnacetime = 0
+func _alarm(_index: int) -> void:
+	sprite_index = SPR_IDLE
+	Game.player.metal += 1
+	smelting = false
 
 
-func on_player(p: GMObject) -> void:
-	if Input.is_action_pressed("build_place") and furnacetime == 0 and p.rock >= 3:
-		furnacetime = 1
-		p.rock -= 3
-		sprite_index = "spr_furnace_fire"
-		if alarm[0] < 0:
-			alarm[0] = 300
+func touched_by_player(p: Player) -> void:
+	if Input.is_action_pressed(&"build_place") and not smelting and p.rock >= ROCK_PER_METAL:
+		smelting = true
+		p.rock -= ROCK_PER_METAL
+		sprite_index = SPR_BURNING
+		if alarms[0] < 0:
+			alarms[0] = SMELT_TIME

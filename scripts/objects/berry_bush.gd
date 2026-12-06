@@ -1,34 +1,37 @@
-extends GMObject
-## obj_berry_bush / obj_berry_bush_poison: eat the berries, they regrow
-## after 5000 steps. Poison bushes hurt instead of help.
+class_name BerryBush
+extends GameObject
+## Walk into it to eat the berries; they regrow after 5000 ticks.
+## The poison variant (objects/berry_bush_poison.tscn) has negative gains.
+
+const REGROW_TIME := 5000
+const SPR_EMPTY := "spr_bush"
 
 @export var full_sprite := "spr_Berry_bush"
 @export var hunger_gain := 1000
 @export var hp_gain := 50
 
-var berries := 1
+var has_berries := true
 
 
 func _create() -> void:
-	collision_layer = LAYER_ITEM
+	collision_layer = Collision.ITEM
 
 
-func _alarm(index: int) -> void:
-	if index == 0:
-		berries = 1
+func _alarm(_index: int) -> void:
+	has_berries = true
 
 
 func _step() -> void:
-	if berries == 0:
-		sprite_index = "spr_bush"
-		if alarm[0] < 0:
-			alarm[0] = 5000
-	if berries == 1:
+	if has_berries:
 		sprite_index = full_sprite
+	else:
+		sprite_index = SPR_EMPTY
+		if alarms[0] < 0:
+			alarms[0] = REGROW_TIME
 
 
-func on_player(p: GMObject) -> void:
-	if berries == 1:
+func touched_by_player(p: Player) -> void:
+	if has_berries:
 		p.hunger += hunger_gain
 		p.hp += hp_gain
-	berries = 0
+	has_berries = false

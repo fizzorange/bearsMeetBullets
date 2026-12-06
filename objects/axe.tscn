@@ -5,4 +5,4 @@
 [node name="Axe" type="Area2D"]
 script = ExtResource("1_script")
 start_sprite = "spr_axe"
-tool_name = "axe"
+tool = 0

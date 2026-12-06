@@ -1,35 +1,39 @@
-extends GMObject
-## obj_boulder: mine with a pickaxe (5 rock) or wooden pickaxe (2 rock);
-## it comes back after 10000 steps.
+class_name Boulder
+extends GameObject
+## Mine it by walking into it: 5 rock with a pickaxe, 2 with a wooden one
+## (both, if you somehow hold both). Comes back after 10000 ticks.
 
-var rock := 1
+const RESPAWN_TIME := 10000
+const SPR_FULL := "spr_boulder"
+const SPR_GONE := "spr_blank"
+
+var has_rock := true
 
 
 func _create() -> void:
-	collision_layer = LAYER_ITEM
+	collision_layer = Collision.ITEM
 
 
 func _alarm(_index: int) -> void:
-	rock = 1
+	has_rock = true
 
 
 func _step() -> void:
-	if rock == 0:
-		sprite_index = "spr_blank"
-		if alarm[0] < 0:
-			alarm[0] = 10000
-	if rock == 1:
-		sprite_index = "spr_boulder"
+	if has_rock:
+		sprite_index = SPR_FULL
+	else:
+		sprite_index = SPR_GONE
+		if alarms[0] < 0:
+			alarms[0] = RESPAWN_TIME
 
 
-func on_player(p: GMObject) -> void:
-	if sprite_index == "spr_boulder":
-		if p.pickaxe == 1:
-			p.rock += 5
-		if p.pickaxe == 1:
-			rock = 0
-	if sprite_index == "spr_boulder":
-		if p.pickaxe_wood == 1:
-			p.rock += 2
-		if p.pickaxe_wood == 1:
-			rock = 0
+func touched_by_player(p: Player) -> void:
+	# Checks the sprite, not has_rock: it only updates on the boulder's next step.
+	if sprite_index != SPR_FULL:
+		return
+	if p.has_pickaxe:
+		p.rock += 5
+		has_rock = false
+	if p.has_wood_pickaxe:
+		p.rock += 2
+		has_rock = false

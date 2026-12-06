@@ -1,17 +1,20 @@
-extends GMObject
-## obj_bullet: flies at the nearest bear; disappears after 1000 steps.
+class_name Bullet
+extends GameObject
+## Fired by turrets. Flies toward the bear nearest to where it was fired and
+## disappears after 1000 ticks.
+
+const SPEED := 4.0
+const LIFETIME := 1000
 
 
 func _create() -> void:
-	add_to_group("bullet")
-	collision_layer = LAYER_BULLET
-	alarm[0] = 1000
-	var bear := GM.instance_nearest(position, "bear")
-	if bear:
-		direction = GM.point_direction(position, bear.position)
-	speed = 4
+	collision_layer = Collision.BULLET
+	alarms[0] = LIFETIME
+	var target := Game.nearest(&"bear", position)
+	if target:
+		direction = Game.point_direction(position, target.position)
+	speed = SPEED
 
 
-func _alarm(index: int) -> void:
-	if index == 0:
-		destroy()
+func _alarm(_index: int) -> void:
+	destroy()

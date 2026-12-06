@@ -1,7 +1,7 @@
 [gd_scene load_steps=15 format=3]
 
-[ext_resource type="Script" path="res://scripts/control.gd" id="control"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/core/game_control.gd" id="control"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="hud"]
 [ext_resource type="Texture2D" path="res://assets/sprites/spr_grass.png" id="grass"]
 [ext_resource type="PackedScene" path="res://objects/berry_bush.tscn" id="obj_berry_bush"]
 [ext_resource type="PackedScene" path="res://objects/berry_bush_poison.tscn" id="obj_berry_bush_poison"]

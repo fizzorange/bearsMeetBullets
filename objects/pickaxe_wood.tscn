@@ -5,4 +5,4 @@
 [node name="PickaxeWood" type="Area2D"]
 script = ExtResource("1_script")
 start_sprite = "spr_pickaxe_wood"
-tool_name = "pickaxe_wood"
+tool = 2

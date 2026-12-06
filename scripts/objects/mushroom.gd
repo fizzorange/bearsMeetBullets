@@ -1,18 +1,26 @@
-extends GMObject
-## obj_mushroom (+300 hunger, +20 hp) and obj_mushroom_poison (makes you trip:
-## scrambled controls and a psychedelic overlay for 500 steps).
+class_name Mushroom
+extends GameObject
+## Eaten on touch: +300 hunger and +20 hp, or for the poison variant, a trip
+## (scrambled controls and a psychedelic overlay for 500 ticks).
+
+const HUNGER_GAIN := 300
+const HP_GAIN := 20
 
 @export var poison := false
 
 
 func _create() -> void:
-	collision_layer = LAYER_ITEM
+	collision_layer = Collision.ITEM
 
 
-func on_player(p: GMObject) -> void:
+func _is_static() -> bool:
+	return true
+
+
+func touched_by_player(p: Player) -> void:
 	if poison:
-		p.trip = 1
+		p.tripping = true
 	else:
-		p.hunger += 300
-		p.hp += 20
+		p.hunger += HUNGER_GAIN
+		p.hp += HP_GAIN
 	destroy()

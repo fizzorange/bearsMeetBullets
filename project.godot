@@ -17,7 +17,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
-GM="*res://scripts/gm.gd"
+Game="*res://scripts/core/game.gd"
 
 [display]
 

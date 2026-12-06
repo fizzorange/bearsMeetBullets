@@ -1,21 +1,25 @@
-extends GMObject
-## obj_spawner: invisible. After 5000 steps it starts sending a bear from the
-## east edge every 2000 steps, and the first time it fires it also creates
-## another spawner, so the bear rate keeps climbing.
+class_name Spawner
+extends GameObject
+## Invisible. 5000 ticks after it appears it starts sending a bear from the
+## east edge every 2000 ticks. The first time it fires it also creates another
+## spawner, so the bear rate keeps climbing.
 
-var easy := 3000
-var toomuch := 0
+const BEAR_SCENE := preload("res://objects/bear.tscn")
+const FIRST_DELAY := 5000
+const INTERVAL := 2000
+
+var times_fired := 0
 
 
 func _create() -> void:
-	alarm[0] = 5000
+	alarms[0] = FIRST_DELAY
 
 
-func _alarm(index: int) -> void:
-	if index != 0:
-		return
-	GM.instance_create_layer(randi_range(4800, 4800), randi_range(0, 2700), "monster", "obj_bear")
-	toomuch += 1
-	if toomuch < 2:
-		GM.instance_create_layer(position.x, position.y, "monster", "obj_spawner")
-	alarm[0] = 2000
+func _alarm(_index: int) -> void:
+	var at := Vector2(Game.ROOM_SIZE.x, randi_range(0, int(Game.ROOM_SIZE.y)))
+	Game.spawn(BEAR_SCENE, at, Game.LAYER_MONSTER)
+	times_fired += 1
+	if times_fired == 1:
+		# This scene can't preload itself, so load it by path.
+		Game.spawn(load(scene_file_path), position, Game.LAYER_MONSTER)
+	alarms[0] = INTERVAL

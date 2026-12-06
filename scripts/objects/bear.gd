@@ -1,34 +1,39 @@
-extends GMObject
-## obj_bear: walks straight at you. Hurts a lot on contact.
+class_name Bear
+extends GameObject
+## Walks straight at the player. Hurts a lot on contact; burned by campfires
+## (wearing them down) and shot by turrets.
+
+const SPEED := 1.0
+const CONTACT_DAMAGE := 39.0
+const BURN_DAMAGE := 0.5
+const BULLET_DAMAGE := 0.5
 
 var hp := 10.0
 
 
 func _create() -> void:
-	add_to_group("bear")
-	collision_layer = LAYER_BEAR
-	collision_mask = LAYER_PLAYER | LAYER_BULLET | LAYER_CAMPFIRE
+	add_to_group(&"bear")
+	collision_layer = Collision.BEAR
+	collision_mask = Collision.PLAYER | Collision.BULLET | Collision.CAMPFIRE
 	monitoring = true
-	speed = 1
+	speed = SPEED
 
 
 func _step() -> void:
-	if GM.player:
-		direction = GM.point_direction(position, GM.player.position)
+	if is_instance_valid(Game.player):
+		direction = Game.point_direction(position, Game.player.position)
 	if hp <= 0:
-		GM.control.kills += 1
+		Game.control.kills += 1
 		destroy()
 
 
 func _collide() -> void:
 	for other in live_overlaps():
-		if other == GM.player:
-			other.hp -= 39
-		elif other.is_in_group("campfire"):
-			hp -= 0.5
-			other.durability -= 0.5
-			if other.durability <= 0:
-				other.destroy()
-		elif other.is_in_group("bullet"):
-			hp -= 0.5
+		if other is Player:
+			other.hp -= CONTACT_DAMAGE
+		elif other is Campfire:
+			hp -= BURN_DAMAGE
+			other.wear(BURN_DAMAGE)
+		elif other is Bullet:
+			hp -= BULLET_DAMAGE
 			other.destroy()
