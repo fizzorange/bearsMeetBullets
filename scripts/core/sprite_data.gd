@@ -39,6 +39,7 @@ const SPRITES := {
 	"spr_mushroom_poison": {"frames": 1, "w": 32, "h": 32, "origin": Vector2(16, 16), "fps": 30.0, "mask": Rect2(-6, 4, 12, 10)},
 	"spr_pickaxe": {"frames": 1, "w": 32, "h": 32, "origin": Vector2(16, 16), "fps": 30.0, "mask": Rect2(-12, -6, 20, 20)},
 	"spr_bear": {"frames": 1, "w": 64, "h": 64, "origin": Vector2(34, 42), "fps": 30.0, "mask": Rect2(-24, -15, 50, 39)},
+	"spr_bear2": {"frames": 1, "w": 64, "h": 64, "origin": Vector2(34, 42), "fps": 30.0, "mask": Rect2(-24, -15, 50, 39)},
 	"spr_hunger": {"frames": 1, "w": 40, "h": 40, "origin": Vector2(20, 20), "fps": 30.0, "mask": Rect2(-10, -10, 25, 25)},
 	"spr_Berry_bush": {"frames": 1, "w": 64, "h": 64, "origin": Vector2(32, 32), "fps": 10.0, "mask": Rect2(-27, -17, 51, 37)},
 	"spr_crashed_plane": {"frames": 1, "w": 512, "h": 256, "origin": Vector2(256, 128), "fps": 30.0, "mask": Rect2(-234, -74, 442, 132)},

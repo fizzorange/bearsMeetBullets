@@ -24,7 +24,7 @@ Movement is smoothed for internet play: your own player moves instantly on your 
 For testing you can skip the menu with `-- --host` or `-- --join=ADDRESS:PORT`.
 
 ## How to play
-You crash-landed. Stay fed, gather resources, build defenses. Bears start arriving from the east after about 80 seconds at 0.03 bears per second (BPS). The rate creeps up over time, every kill adds 0.002 BPS, and after 5 minutes it doubles every 2 minutes (capped at 5000 bears on the map). The top left shows your kills, how many bears are on the map, and the current BPS. The numbers are at the top of `scripts/core/swarm.gd`.
+You crash-landed. Stay fed, gather resources, build defenses. Bears start arriving from the east right away at 0.03 bears per second (BPS). 1 in 100 is a big bear (`spr_bear2`) with 5x the health that runs as fast as you. Bears can't walk through each other, so they pile up into a crowd. The spawn schedule currently runs 3x fast for testing (`SPAWN_TIME_SCALE`). The rate creeps up over time, every kill adds 0.002 BPS, and after 5 minutes it doubles every 2 minutes (capped at 5000 bears on the map). The top left shows your kills, how many bears are on the map, and the current BPS. The numbers are at the top of `scripts/core/swarm.gd`.
 
 | Key | Action |
 |---|---|

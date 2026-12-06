@@ -5,7 +5,8 @@ extends Node
 ##
 ## Server (or offline), every tick:
 ## 0. new bears arrive at the current bears-per-second rate;
-## 1. bears walk 1 px straight at the nearest player;
+## 1. bears walk straight at the nearest player, never stepping into a spot
+##    another bear is in, so they form a crowd instead of a single stack;
 ## 2. a spatial grid of bears is built so collision checks only look at
 ##    nearby bears;
 ## 3. bullets fly and hit the first bear they overlap;
@@ -25,8 +26,18 @@ extends Node
 ## their last known velocity, fly bullets themselves, and remove a bullet
 ## when it touches a bear on screen; all damage happens on the server.
 
-const SPEED := 1.0
-const BEAR_HP := 10.0
+## Bear kinds: a normal bear, and (1 in BIG_CHANCE spawns) the big bear with
+## 5x the health that runs as fast as a player.
+enum Kind { NORMAL, BIG }
+const SPEEDS: Array[float] = [1.0, 3.0]
+const HPS: Array[float] = [10.0, 50.0]
+const SPRITES: Array[String] = ["spr_bear", "spr_bear2"]
+const BIG_CHANCE := 100
+const MAX_SPEED := 3.0
+## One bear per cell of this size (see _move_bears).
+const OCC_CELL := Vector2(40, 28)
+const OCC_W := 120  # 4800 / 40
+const OCC_H := 97  # ceil(2700 / 28)
 const CONTACT_DAMAGE := 39.0
 const BURN_DAMAGE := 0.5
 const BULLET_DAMAGE := 0.5
@@ -38,11 +49,11 @@ const FIRE_INTERVAL := 10
 const MAX_BEARS := 5000
 
 ## Spawning, in bears per second (BPS). Bears start coming from the east
-## edge after SPAWN_DELAY ticks at START_BPS, the rate creeps up by
+## edge after SPAWN_DELAY ticks (now right away) at START_BPS, the rate creeps up by
 ## BPS_PER_SECOND, and once the world is ESCALATE_AFTER ticks old it doubles
 ## every DOUBLING_TIME ticks. Every kill adds KILL_BPS on top.
 const TICKS_PER_SECOND := 60.0
-const SPAWN_DELAY := 5000  # ~80 s
+const SPAWN_DELAY := 0
 const START_BPS := 0.03
 const BPS_PER_SECOND := 0.0005
 const ESCALATE_AFTER := 18000  # 5 minutes
@@ -50,13 +61,13 @@ const DOUBLING_TIME := 7200  # 2 minutes
 const KILL_BPS := 0.002
 ## Testing: runs the whole spawn schedule this many times faster (set to 1.0
 ## for normal play).
-const SPAWN_TIME_SCALE := 10.0
+const SPAWN_TIME_SCALE := 3.0
 
 ## Current spawn rate (sent to clients for the HUD).
 var bps := 0.0
 var _spawn_progress := 0.0
 
-const BEAR_SPRITE := "spr_bear"
+const BEAR_SPRITE := "spr_bear"  # collision box for every kind
 const BULLET_SPRITE := "spr_bullet"
 const CELL := 128
 const GRID_W := 38  # ceil(4800 / 128)
@@ -77,6 +88,7 @@ const MAX_EXTRAPOLATION := 60
 var bear_ids := PackedInt32Array()
 var bear_pos := PackedVector2Array()
 var bear_hp := PackedFloat32Array()
+var bear_kind := PackedByteArray()
 var _bear_prev := PackedVector2Array()
 var _next_bear_id := 0
 # Client-only bear data: last server sample, its tick, and estimated velocity.
@@ -95,10 +107,14 @@ var _bullet_power := PackedFloat32Array()
 # Spatial grid: bear indices sorted by cell; _cell_start[c].._cell_start[c+1].
 var _cell_start := PackedInt32Array()
 var _cell_items := PackedInt32Array()
+# How many bears are in each occupancy cell, and each bear's cell.
+var _occupied := PackedInt32Array()
+var _bear_cell := PackedInt32Array()
 
 # Server: this tick's changes for clients.
 var _ev_spawn_ids := PackedInt32Array()
 var _ev_spawn_pos := PackedVector2Array()
+var _ev_spawn_kind := PackedByteArray()
 var _ev_dead := PackedInt32Array()
 var _ev_shot_turret := PackedInt32Array()
 var _ev_shot_pos := PackedVector2Array()
@@ -117,6 +133,7 @@ func _ready() -> void:
 	_bear_mask = GameSprite.info(BEAR_SPRITE).mask
 	_bullet_mask = GameSprite.info(BULLET_SPRITE).mask
 	_cell_start.resize(GRID_W * GRID_H + 1)
+	_occupied.resize(OCC_W * OCC_H)
 	if not Net.dedicated:
 		var main := get_parent()
 		_bear_draw = _Drawer.new(self, true)
@@ -135,20 +152,24 @@ func bear_count() -> int:
 
 
 ## Server: adds a bear unless there are already MAX_BEARS.
-func spawn_bear(at: Vector2) -> void:
+func spawn_bear(at: Vector2, kind: int = -1) -> void:
 	if bear_ids.size() >= MAX_BEARS:
 		return
+	if kind < 0:
+		kind = Kind.BIG if randi() % BIG_CHANCE == 0 else Kind.NORMAL
 	_next_bear_id += 1
-	_add_bear(_next_bear_id, at)
-	bear_hp.append(BEAR_HP)
+	_add_bear(_next_bear_id, at, kind)
+	bear_hp.append(HPS[kind])
 	_ev_spawn_ids.append(_next_bear_id)
 	_ev_spawn_pos.append(at)
+	_ev_spawn_kind.append(kind)
 
 
-func _add_bear(id: int, at: Vector2) -> void:
+func _add_bear(id: int, at: Vector2, kind: int) -> void:
 	bear_ids.append(id)
 	bear_pos.append(at)
 	_bear_prev.append(at)
+	bear_kind.append(kind)
 
 
 func _physics_process(_delta: float) -> void:
@@ -200,6 +221,10 @@ func _spawn_bears() -> void:
 		spawn_bear(Vector2(Game.ROOM_SIZE.x, randf_range(0.0, Game.ROOM_SIZE.y)))
 
 
+## Bears walk straight at the nearest player. The map is split into
+## bear-sized cells and a bear can't step into a cell another bear is in, so
+## they bunch up into a crowd instead of stacking; a blocked bear tries
+## sliding along just one axis, otherwise it waits a tick.
 func _move_bears() -> void:
 	var targets := PackedVector2Array()
 	for p in Game.players:
@@ -208,22 +233,78 @@ func _move_bears() -> void:
 	if targets.is_empty():
 		return
 	var n := bear_pos.size()
-	if targets.size() == 1:
-		var t := targets[0]
-		for i in n:
-			var pos := bear_pos[i]
-			bear_pos[i] = pos + (t - pos).normalized() * SPEED
-		return
+	var speeds := PackedFloat32Array(SPEEDS)
+	_occupied.fill(0)
+	_bear_cell.resize(n)
+	for i in n:
+		var c := _occ_cell(bear_pos[i])
+		_bear_cell[i] = c
+		_occupied[c] += 1
+	var single := targets.size() == 1
 	for i in n:
 		var pos := bear_pos[i]
 		var best := targets[0]
-		var best_d := pos.distance_squared_to(best)
-		for k in range(1, targets.size()):
-			var d := pos.distance_squared_to(targets[k])
-			if d < best_d:
-				best_d = d
-				best = targets[k]
-		bear_pos[i] = pos + (best - pos).normalized() * SPEED
+		if not single:
+			var best_d := pos.distance_squared_to(best)
+			for k in range(1, targets.size()):
+				var d := pos.distance_squared_to(targets[k])
+				if d < best_d:
+					best_d = d
+					best = targets[k]
+		var speed := speeds[bear_kind[i]]
+		var step := (best - pos).normalized() * speed
+		var old_cell := _bear_cell[i]
+		if _occupied[old_cell] > 1:
+			# Sharing a spot (e.g. spawned on top of each other): step out
+			# toward a free neighbouring spot, preferring the way we're going.
+			var free := _free_neighbour(old_cell, step)
+			if free >= 0:
+				var center := Vector2((free % OCC_W + 0.5) * OCC_CELL.x, (free / OCC_W + 0.5) * OCC_CELL.y)
+				var to := pos + (center - pos).normalized() * maxf(speed, 2.0)
+				var c := _occ_cell(to)
+				if c != old_cell:
+					_occupied[old_cell] -= 1
+					_occupied[c] += 1
+				bear_pos[i] = to
+				continue
+		for attempt in 3:
+			var to := pos + (step if attempt == 0 else Vector2(step.x, 0) if attempt == 1 else Vector2(0, step.y))
+			var c := _occ_cell(to)
+			if c == old_cell:
+				bear_pos[i] = to
+				break
+			if _occupied[c] == 0:
+				_occupied[old_cell] -= 1
+				_occupied[c] += 1
+				bear_pos[i] = to
+				break
+
+
+## A free cell next to `cell`, trying the one in direction `dir` first.
+func _free_neighbour(cell: int, dir: Vector2) -> int:
+	var cx := cell % OCC_W
+	var cy := cell / OCC_W
+	var start := posmod(roundi(dir.angle() / (PI / 4.0)), 8) if dir != Vector2.ZERO else 0
+	for k in 8:
+		var o: Vector2i = _NEIGHBOURS[(start + (k + 1) / 2 * (1 if k % 2 == 1 else -1) + 8) % 8]
+		var nx := cx + o.x
+		var ny := cy + o.y
+		if nx < 0 or ny < 0 or nx >= OCC_W or ny >= OCC_H:
+			continue
+		var c := ny * OCC_W + nx
+		if _occupied[c] == 0:
+			return c
+	return -1
+
+
+const _NEIGHBOURS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1),
+	Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
+
+
+static func _occ_cell(pos: Vector2) -> int:
+	var cx := clampi(floori(pos.x / OCC_CELL.x), 0, OCC_W - 1)
+	var cy := clampi(floori(pos.y / OCC_CELL.y), 0, OCC_H - 1)
+	return cy * OCC_W + cx
 
 
 func _burn_and_maul() -> void:
@@ -343,7 +424,7 @@ func _send_updates() -> void:
 	var tick := sync.tick
 	if not (_ev_spawn_ids.is_empty() and _ev_dead.is_empty() and _ev_shot_turret.is_empty()):
 		for peer in peers:
-			_rx_events.rpc_id(peer, tick, _ev_spawn_ids, _ev_spawn_pos, _ev_dead,
+			_rx_events.rpc_id(peer, tick, _ev_spawn_ids, _ev_spawn_pos, _ev_spawn_kind, _ev_dead,
 				_ev_shot_turret, _ev_shot_pos, _ev_shot_vel, _ev_shot_life)
 		_clear_events()
 	if tick % SNAPSHOT_INTERVAL != 0 or bear_ids.is_empty():
@@ -375,6 +456,7 @@ func _send_updates() -> void:
 func _clear_events() -> void:
 	_ev_spawn_ids.clear()
 	_ev_spawn_pos.clear()
+	_ev_spawn_kind.clear()
 	_ev_dead.clear()
 	_ev_shot_turret.clear()
 	_ev_shot_pos.clear()
@@ -384,7 +466,7 @@ func _clear_events() -> void:
 
 ## Server: everything a newly joined client needs.
 func send_full_state(peer: int) -> void:
-	_rx_events.rpc_id(peer, Game.sync.tick, bear_ids, bear_pos, PackedInt32Array(),
+	_rx_events.rpc_id(peer, Game.sync.tick, bear_ids, bear_pos, bear_kind, PackedInt32Array(),
 		PackedInt32Array(), PackedVector2Array(), PackedVector2Array(), PackedInt32Array())
 
 
@@ -392,14 +474,14 @@ func send_full_state(peer: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _rx_events(tick: int, spawn_ids: PackedInt32Array, spawn_pos: PackedVector2Array,
-		dead: PackedInt32Array, shot_turret: PackedInt32Array, shot_pos: PackedVector2Array,
+		spawn_kind: PackedByteArray, dead: PackedInt32Array, shot_turret: PackedInt32Array, shot_pos: PackedVector2Array,
 		shot_vel: PackedVector2Array, shot_life: PackedInt32Array) -> void:
 	for k in spawn_ids.size():
 		var id := spawn_ids[k]
 		if _bear_index.has(id):
 			continue
 		_bear_index[id] = bear_ids.size()
-		_add_bear(id, spawn_pos[k])
+		_add_bear(id, spawn_pos[k], spawn_kind[k])
 		_bear_sample.append(spawn_pos[k])
 		_bear_sample_tick.append(tick)
 		_bear_vel.append(Vector2.ZERO)
@@ -423,7 +505,7 @@ func _rx_positions(tick: int, ids: PackedInt32Array, packed: PackedByteArray) ->
 		var pos := Vector2(packed.decode_s16(k * 4), packed.decode_s16(k * 4 + 2)) / 4.0
 		var dt := tick - _bear_sample_tick[i]
 		if dt <= MAX_EXTRAPOLATION:
-			_bear_vel[i] = ((pos - _bear_sample[i]) / dt).limit_length(SPEED)
+			_bear_vel[i] = ((pos - _bear_sample[i]) / dt).limit_length(MAX_SPEED)
 		_bear_sample[i] = pos
 		_bear_sample_tick[i] = tick
 
@@ -505,6 +587,8 @@ func _remove_bear(i: int) -> void:
 	bear_ids[i] = bear_ids[last]
 	bear_pos[i] = bear_pos[last]
 	_bear_prev[i] = _bear_prev[last]
+	bear_kind[i] = bear_kind[last]
+	bear_kind.resize(last)
 	bear_ids.resize(last)
 	bear_pos.resize(last)
 	_bear_prev.resize(last)
@@ -590,15 +674,15 @@ static func _world_rect(obj: GameObject) -> Rect2:
 class _Drawer extends Node2D:
 	var _swarm: Swarm
 	var _bears: bool
-	var _tex: Texture2D
-	var _origin: Vector2
+	var _texs: Array[Texture2D] = []
+	var _origins: Array[Vector2] = []
 
 	func _init(swarm: Swarm, bears: bool) -> void:
 		_swarm = swarm
 		_bears = bears
-		var sprite := BEAR_SPRITE if bears else BULLET_SPRITE
-		_tex = GameSprite.texture_for(sprite)
-		_origin = GameSprite.info(sprite).origin
+		for sprite in (SPRITES if bears else [BULLET_SPRITE]):
+			_texs.append(GameSprite.texture_for(sprite))
+			_origins.append(GameSprite.info(sprite).origin)
 		name = "Bears" if bears else "Bullets"
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
@@ -614,7 +698,14 @@ class _Drawer extends Node2D:
 		var f := Engine.get_physics_interpolation_fraction()
 		var view := get_viewport().get_canvas_transform().affine_inverse() * get_viewport_rect()
 		view = view.grow(128)
+		var kinds := _swarm.bear_kind if _bears else PackedByteArray()
+		var tex := _texs[0]
+		var origin := _origins[0]
 		for i in n:
 			var pos := prev[i].lerp(cur[i], f)
 			if view.has_point(pos):
-				draw_texture(_tex, (pos - _origin).round())
+				if _bears:
+					var k := kinds[i]
+					draw_texture(_texs[k], (pos - _origins[k]).round())
+				else:
+					draw_texture(tex, (pos - origin).round())
