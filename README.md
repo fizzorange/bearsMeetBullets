@@ -2,6 +2,20 @@
 
 A port of my original GameMaker Studio 2 game. No source project was available, so everything was recovered from the compiled `data.win`: the sprites (decoded from the texture page), the fonts, the room layout, and the logic of every object event (disassembled from bytecode). Open this folder in Godot 4.7 and press F5.
 
+## Main menu
+- **Start** hosts a world. Friends can join while you play; your address and port are shown in the top right of the screen.
+- **Join** connects to someone else's world: enter their address (their LAN IP, or their public IP if they've port-forwarded UDP 7777) and port.
+- **Settings** has Master, Music and Sound Effects volume sliders (saved between sessions).
+
+### Multiplayer
+Like a Minecraft server: the host's game runs the world and everyone else joins it. You can also run a dedicated server with no player of its own:
+
+    godot --headless --path . -- --server --port=7777
+
+Each player has their own health, hunger, tools and resources. Bears chase the nearest player. With other players around, R respawns just you at the crash site; when you're playing alone it restarts the whole world as before. Players 2 and 3 use the `spr_player2` / `spr_player3` skins.
+
+For testing you can skip the menu with `-- --host` or `-- --join=ADDRESS:PORT`.
+
 ## How to play
 You crash-landed. Stay fed, gather resources, build defenses. Bears start arriving from the east after about 80 seconds and keep coming faster.
 
@@ -23,8 +37,13 @@ Berries and mushrooms restore hunger. Avoid the poison ones: poison mushrooms sc
 - `scripts/core/game.gd` is the `Game` autoload: references to the player, game control and build cursor, plus `spawn()`, `nearest()` and `point_direction()`.
 - `scripts/core/game_object.gd` (`GameObject`) is the base for every in-world object. Each physics tick runs the original GameMaker event order: alarms → step → motion → collisions → animation. Objects only fill in hooks (`_create`, `_step`, `_alarm`, `_collide`, `touched_by_player`); objects with no behaviour opt out of ticking with `_is_static()`.
 - `scripts/core/game_sprite.gd` (`GameSprite`) plays sprite strips at their original fps; `sprite_data.gd` holds each sprite's frames, origin and collision mask.
-- `scripts/core/game_control.gd`: kill counter, restart, and the debug keys.
+- `scripts/core/game_control.gd`: reads this machine's keyboard into player input/actions (sent to the server on clients), applies actions, keeps the kill count.
+- `scripts/core/net.gd` (`Net` autoload): hosting, joining, leaving, and switching between menu and game.
+- `scripts/core/world_sync.gd` (`WorldSync`): server-authoritative replication. The server runs all game logic and sends clients spawns/removals/sprite changes (reliable), positions of players and bears every tick (unreliable), and each client's own stats. Clients send held keys every tick and actions (build, wake, restart...) as they happen.
+- `scripts/core/settings.gd` (`Settings` autoload): volume settings and the last server joined, saved to `user://settings.cfg`.
+- `scripts/ui/main_menu.gd` + `scenes/main_menu.tscn`: the main menu (the game's main scene).
 - `scripts/objects/*.gd`: one script per object (player, build cursor, bear, turret, ...). Every number (costs, damage, timers) matches the original.
+- `assets/audio/music/menu_theme_temp.ogg`: temporary main menu theme (Music bus). Audio buses are in `default_bus_layout.tres`.
 - `scripts/ui/hud.gd`: the HUD, using the original GUI coordinates and the original Arial/Papyrus bitmap fonts.
 - `objects/*.tscn` are reusable scenes. `scenes/main.tscn` places all 323 original instances on the original layers (z-index matches GameMaker depth). Processing order follows the scene tree, so don't reorder those layers.
 

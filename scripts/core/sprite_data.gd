@@ -43,4 +43,10 @@ const SPRITES := {
 	"spr_Berry_bush": {"frames": 1, "w": 64, "h": 64, "origin": Vector2(32, 32), "fps": 10.0, "mask": Rect2(-27, -17, 51, 37)},
 	"spr_crashed_plane": {"frames": 1, "w": 512, "h": 256, "origin": Vector2(256, 128), "fps": 30.0, "mask": Rect2(-234, -74, 442, 132)},
 	"spr_axe": {"frames": 1, "w": 32, "h": 32, "origin": Vector2(16, 16), "fps": 30.0, "mask": Rect2(-12, -8, 24, 22)},
+	"spr_player2": {"frames": 1, "w": 32, "h": 40, "origin": Vector2(16, 20), "fps": 15.0, "mask": Rect2(-6, -8, 8, 28)},
+	"spr_player3": {"frames": 1, "w": 32, "h": 40, "origin": Vector2(16, 20), "fps": 15.0, "mask": Rect2(-6, -8, 8, 28)},
+	"spr_player2_run_left": {"frames": 7, "w": 32, "h": 40, "origin": Vector2(16, 20), "fps": 30.0, "mask": Rect2(-9, -16, 19, 36)},
+	"spr_player3_run_left": {"frames": 7, "w": 32, "h": 40, "origin": Vector2(16, 20), "fps": 30.0, "mask": Rect2(-9, -16, 19, 36)},
+	"spr_player2_run_right": {"frames": 7, "w": 32, "h": 40, "origin": Vector2(16, 20), "fps": 30.0, "mask": Rect2(-10, -16, 19, 36)},
+	"spr_player3_run_right": {"frames": 7, "w": 32, "h": 40, "origin": Vector2(16, 20), "fps": 30.0, "mask": Rect2(-10, -16, 19, 36)},
 }

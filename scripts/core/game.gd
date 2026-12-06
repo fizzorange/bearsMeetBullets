@@ -1,25 +1,44 @@
 extends Node
-## Autoload "Game": references to the one-of-a-kind objects (player, game
-## control, build cursor) and the helpers objects use to find and create
-## each other.
+## Autoload "Game": references to the important objects of the running world
+## and the helpers objects use to find and create each other.
 
 const ROOM_SIZE := Vector2(4800, 2700)
+const PLAYER_SPAWN := Vector2(2528, 672)
 
 ## Draw layers in scenes/main.tscn that objects get created on at runtime.
+const LAYER_PLAYER := &"Player"
 const LAYER_BUILDING := &"building"
 const LAYER_MONSTER := &"monster"
 const LAYER_BULLET := &"bullet"
 
-var player: Player
+## Every player in the world (on clients too).
+var players: Array[Player] = []
+## The player this machine controls (null on a dedicated server).
+var local_player: Player
 var control: GameControl
 var builder: Builder
+var sync: WorldSync
 
 
-## Instances `scene` at `at` on one of the main scene's draw layers.
-func spawn(scene: PackedScene, at: Vector2, layer: StringName) -> GameObject:
+## True when this machine runs the game logic (host, dedicated server, or
+## offline). Clients only display what the server sends them.
+var authority: bool:
+	get:
+		return multiplayer.is_server()
+
+
+## Creates an object on one of the main scene's draw layers. Server only:
+## clients are told about it automatically. `setup` runs before the object
+## enters the scene (to set exported properties etc.).
+func spawn(scene: PackedScene, at: Vector2, layer: StringName, setup := Callable()) -> GameObject:
 	var inst := scene.instantiate() as GameObject
 	inst.position = at
+	if setup.is_valid():
+		setup.call(inst)
+	var id := sync.allocate_id()
+	inst.name = "n%d" % id
 	get_tree().current_scene.get_node(NodePath(layer)).add_child(inst)
+	sync.register_spawned(inst, id, layer)
 	return inst
 
 
@@ -35,6 +54,17 @@ func nearest(group: StringName, from: Vector2) -> GameObject:
 			best_dist = dist
 			best = node
 	return best
+
+
+func nearest_player(from: Vector2) -> Player:
+	return nearest(&"player", from) as Player
+
+
+func player_for_peer(peer_id: int) -> Player:
+	for p in players:
+		if p.peer_id == peer_id and not p.destroyed:
+			return p
+	return null
 
 
 ## Angle from `from` to `to` in degrees, GameMaker style (0 = right, 90 = up).

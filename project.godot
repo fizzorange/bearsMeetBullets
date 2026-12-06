@@ -12,12 +12,14 @@ config_version=5
 
 config/name="Bears Meet Bullets"
 config/description="Godot remake of the GameMaker vertical slice Bears Meet Bullets."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
 Game="*res://scripts/core/game.gd"
+Settings="*res://scripts/core/settings.gd"
+Net="*res://scripts/core/net.gd"
 
 [display]
 

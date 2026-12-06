@@ -9,5 +9,5 @@ func _create() -> void:
 
 
 func _step() -> void:
-	if is_instance_valid(Game.player):
-		sprite_index = "spr_sleep" if Game.player.sleeping else "spr_shelter"
+	var occupied := Game.players.any(func(p: Player) -> bool: return p.sleeping and p.shelter == self)
+	sprite_index = "spr_sleep" if occupied else "spr_shelter"

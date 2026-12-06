@@ -2,11 +2,14 @@ class_name GameObject
 extends Area2D
 ## Base for every in-world object.
 ##
-## Each physics tick runs the same fixed order the original GameMaker game
-## used: alarms -> step -> motion -> collisions -> sprite animation. Gameplay
-## timing (alarm lengths, damage per tick, etc.) depends on this order, so
-## subclasses only fill in the hooks below and never override
+## On the server (or offline), each physics tick runs the original GameMaker
+## event order: alarms -> step -> motion -> collisions -> sprite animation.
+## Subclasses only fill in the hooks below and never override
 ## _physics_process themselves.
+##
+## On multiplayer clients objects run no game logic: the server sends spawns,
+## removals, sprite changes and positions (see WorldSync). Clients still move
+## objects that fly in a straight line (bullets) and play animations locally.
 ##
 ## The collision shape always matches the current sprite's collision mask.
 
@@ -26,6 +29,10 @@ var direction := 0.0
 ## during the rest of the tick (queue_free only takes effect afterwards).
 var destroyed := false
 var sprite: GameSprite
+## Network id shared by server and clients (0 = not networked).
+var net_id := 0
+## The server streams this object's position every tick (things that steer).
+var synced_position := false
 
 var sprite_index: String:
 	get:
@@ -34,6 +41,8 @@ var sprite_index: String:
 		if value != sprite.sprite_index:
 			sprite.sprite_index = value
 			_update_collision_shape()
+			if net_id != 0 and Game.sync:
+				Game.sync.on_sprite_changed(self)
 
 var _shape: CollisionShape2D
 
@@ -50,12 +59,20 @@ func _ready() -> void:
 	sprite.sprite_index = start_sprite
 	_update_collision_shape()
 	_create()
+	if not Game.authority:
+		# Clients don't detect collisions; the server does all of that.
+		monitoring = false
 	# Objects that never change can skip the per-tick update entirely.
 	set_physics_process(not _is_static())
 
 
 func _physics_process(_delta: float) -> void:
 	if destroyed:
+		return
+	if not Game.authority:
+		if speed != 0.0 and not synced_position:
+			_move()
+		sprite.advance()
 		return
 	for i in alarms.size():
 		if alarms[i] > 0:
@@ -67,16 +84,22 @@ func _physics_process(_delta: float) -> void:
 	if destroyed:
 		return
 	if speed != 0.0:
-		var rad := deg_to_rad(direction)
-		position += Vector2(cos(rad), -sin(rad)) * speed
+		_move()
 	_collide()
 	sprite.advance()
+
+
+func _move() -> void:
+	var rad := deg_to_rad(direction)
+	position += Vector2(cos(rad), -sin(rad)) * speed
 
 
 func destroy() -> void:
 	if destroyed:
 		return
 	destroyed = true
+	if net_id != 0 and Game.sync:
+		Game.sync.on_destroyed(self)
 	queue_free()
 
 
@@ -97,6 +120,18 @@ func _update_collision_shape() -> void:
 	(_shape.shape as RectangleShape2D).size = mask.size
 	_shape.position = mask.position + mask.size / 2.0
 	_shape.set_deferred(&"disabled", false)
+
+
+# --- Networking hooks ---------------------------------------------------------
+
+## Extra data a client needs to recreate this object (see apply_net_extra).
+func get_net_extra() -> Dictionary:
+	return {}
+
+
+## Called on clients before the object enters the scene.
+func apply_net_extra(_extra: Dictionary) -> void:
+	pass
 
 
 # --- Hooks for subclasses ---------------------------------------------------
@@ -123,6 +158,6 @@ func _collide() -> void:
 	pass
 
 
-## Called by the player for each object it is touching, every tick.
+## Called by a player for each object it is touching, every tick.
 func touched_by_player(_player: Player) -> void:
 	pass

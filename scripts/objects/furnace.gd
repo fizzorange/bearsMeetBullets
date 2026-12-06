@@ -8,6 +8,8 @@ const SPR_IDLE := "spr_furnace"
 const SPR_BURNING := "spr_furnace_fire"
 
 var smelting := false
+## Who started the current batch; they get the metal.
+var _smelter: Player
 
 
 func _create() -> void:
@@ -16,13 +18,16 @@ func _create() -> void:
 
 func _alarm(_index: int) -> void:
 	sprite_index = SPR_IDLE
-	Game.player.metal += 1
+	if is_instance_valid(_smelter):
+		_smelter.metal += 1
+	_smelter = null
 	smelting = false
 
 
 func touched_by_player(p: Player) -> void:
-	if Input.is_action_pressed(&"build_place") and not smelting and p.rock >= ROCK_PER_METAL:
+	if p.input.use and not smelting and p.rock >= ROCK_PER_METAL:
 		smelting = true
+		_smelter = p
 		p.rock -= ROCK_PER_METAL
 		sprite_index = SPR_BURNING
 		if alarms[0] < 0:

@@ -1,6 +1,6 @@
 class_name Bear
 extends GameObject
-## Walks straight at the player. Hurts a lot on contact; burned by campfires
+## Walks straight at the nearest player. Hurts a lot on contact; burned by campfires
 ## (wearing them down) and shot by turrets.
 
 const SPEED := 1.0
@@ -17,11 +17,13 @@ func _create() -> void:
 	collision_mask = Collision.PLAYER | Collision.BULLET | Collision.CAMPFIRE
 	monitoring = true
 	speed = SPEED
+	synced_position = true
 
 
 func _step() -> void:
-	if is_instance_valid(Game.player):
-		direction = Game.point_direction(position, Game.player.position)
+	var target := Game.nearest_player(position)
+	if target:
+		direction = Game.point_direction(position, target.position)
 	if hp <= 0:
 		Game.control.kills += 1
 		destroy()

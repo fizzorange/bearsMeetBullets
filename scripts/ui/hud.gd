@@ -29,7 +29,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var player := Game.player
+	var player := Game.local_player
 	var control := Game.control
 	if not is_instance_valid(player) or not is_instance_valid(control):
 		return
@@ -70,6 +70,7 @@ func _draw() -> void:
 		_text(110, 680, "E to Build, Tab to cancel")
 
 	_text(10, 10, str(control.kills))
+	_draw_server_info()
 
 	if player.is_dead:
 		_color = Color.RED
@@ -78,6 +79,25 @@ func _draw() -> void:
 		_color = Color.BLACK
 		_font = FONT_HUD
 		_text(360, 580, "Press R to Restart")
+
+
+## Top right: how others can join, or why they can't.
+func _draw_server_info() -> void:
+	var lines := PackedStringArray()
+	if Net.game_notice != "":
+		lines.append(Net.game_notice)
+	elif Net.hosting:
+		var addrs := Net.local_addresses()
+		var where := ", ".join(addrs) if not addrs.is_empty() else "your IP"
+		lines.append("Hosting: join at %s  port %d" % [where, Net.port])
+	if Game.players.size() > 1:
+		lines.append("Players: %d" % Game.players.size())
+	var size := _font.fixed_size
+	var y := 10.0
+	for line in lines:
+		var w := _font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		_text(get_size().x - w - 10, y, line)
+		y += size + 4
 
 
 ## Draws text with its top-left corner at (x, y).

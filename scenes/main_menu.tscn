@@ -1,0 +1,434 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="script"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/menu_theme_temp.ogg" id="music"]
+[ext_resource type="FontFile" path="res://assets/fonts/font_die.fnt" id="papyrus"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_grass.png" id="grass"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_crashed_plane.png" id="plane"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_Berry_bush.png" id="spr_Berry_bush"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_boulder.png" id="spr_boulder"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_bush.png" id="spr_bush"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_mushroom.png" id="spr_mushroom"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_mushroom_poison.png" id="spr_mushroom_poison"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_tree.png" id="spr_tree"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_tree_mini.png" id="spr_tree_mini"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("script")
+
+[node name="Background" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Grass" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("grass")
+stretch_mode = 1
+
+[node name="Deco0" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 40.0
+offset_top = 300.0
+mouse_filter = 2
+texture = ExtResource("spr_tree")
+
+[node name="Deco1" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 120.0
+offset_top = 420.0
+mouse_filter = 2
+texture = ExtResource("spr_tree")
+
+[node name="Deco2" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 1220.0
+offset_top = 330.0
+mouse_filter = 2
+texture = ExtResource("spr_tree")
+
+[node name="Deco3" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 1280.0
+offset_top = 470.0
+mouse_filter = 2
+texture = ExtResource("spr_tree")
+
+[node name="Deco4" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 230.0
+offset_top = 560.0
+mouse_filter = 2
+texture = ExtResource("spr_tree")
+
+[node name="Deco5" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 1090.0
+offset_top = 580.0
+mouse_filter = 2
+texture = ExtResource("spr_tree")
+
+[node name="Deco6" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 30.0
+offset_top = 610.0
+mouse_filter = 2
+texture = ExtResource("spr_tree")
+
+[node name="Deco7" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 1180.0
+offset_top = 640.0
+mouse_filter = 2
+texture = ExtResource("spr_tree")
+
+[node name="Deco8" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 330.0
+offset_top = 470.0
+mouse_filter = 2
+texture = ExtResource("spr_tree_mini")
+
+[node name="Deco9" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 960.0
+offset_top = 470.0
+mouse_filter = 2
+texture = ExtResource("spr_tree_mini")
+
+[node name="Deco10" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 300.0
+offset_top = 680.0
+mouse_filter = 2
+texture = ExtResource("spr_tree_mini")
+
+[node name="Deco11" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 180.0
+offset_top = 250.0
+mouse_filter = 2
+texture = ExtResource("spr_Berry_bush")
+
+[node name="Deco12" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 1100.0
+offset_top = 250.0
+mouse_filter = 2
+texture = ExtResource("spr_Berry_bush")
+
+[node name="Deco13" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 990.0
+offset_top = 690.0
+mouse_filter = 2
+texture = ExtResource("spr_bush")
+
+[node name="Deco14" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 380.0
+offset_top = 610.0
+mouse_filter = 2
+texture = ExtResource("spr_boulder")
+
+[node name="Deco15" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 1010.0
+offset_top = 380.0
+mouse_filter = 2
+texture = ExtResource("spr_boulder")
+
+[node name="Deco16" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 260.0
+offset_top = 380.0
+mouse_filter = 2
+texture = ExtResource("spr_mushroom")
+
+[node name="Deco17" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 1150.0
+offset_top = 440.0
+mouse_filter = 2
+texture = ExtResource("spr_mushroom_poison")
+
+[node name="Plane" type="TextureRect" parent="Background"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 427.0
+offset_top = 170.0
+mouse_filter = 2
+texture = ExtResource("plane")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 40.0
+offset_bottom = 140.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.96, 0.9, 0.74, 1)
+theme_override_colors/font_shadow_color = Color(0.12, 0.07, 0.02, 0.9)
+theme_override_constants/shadow_offset_x = 5
+theme_override_constants/shadow_offset_y = 5
+theme_override_fonts/font = ExtResource("papyrus")
+theme_override_font_sizes/font_size = 84
+text = "BEARS MEET BULLETS"
+horizontal_alignment = 1
+
+[node name="Menu" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -150.0
+offset_top = -300.0
+offset_right = 150.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Start" type="Button" parent="Menu"]
+custom_minimum_size = Vector2(300, 62)
+layout_mode = 2
+text = "Start"
+
+[node name="Join" type="Button" parent="Menu"]
+custom_minimum_size = Vector2(300, 62)
+layout_mode = 2
+text = "Join"
+
+[node name="Settings" type="Button" parent="Menu"]
+custom_minimum_size = Vector2(300, 62)
+layout_mode = 2
+text = "Settings"
+
+[node name="JoinPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -330.0
+offset_right = 260.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="JoinPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="JoinPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Heading" type="Label" parent="JoinPanel/Margin/VBox"]
+layout_mode = 2
+text = "Join a Server"
+horizontal_alignment = 1
+
+[node name="Grid" type="GridContainer" parent="JoinPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+columns = 2
+
+[node name="AddressLabel" type="Label" parent="JoinPanel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "Address"
+
+[node name="Address" type="LineEdit" parent="JoinPanel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "e.g. 192.168.1.20"
+
+[node name="PortLabel" type="Label" parent="JoinPanel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "Port"
+
+[node name="Port" type="LineEdit" parent="JoinPanel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "7777"
+
+[node name="Status" type="Label" parent="JoinPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="JoinPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Connect" type="Button" parent="JoinPanel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(180, 54)
+layout_mode = 2
+text = "Connect"
+
+[node name="Back" type="Button" parent="JoinPanel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(180, 54)
+layout_mode = 2
+text = "Back"
+
+[node name="SettingsPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -330.0
+offset_right = 300.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="SettingsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="SettingsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Heading" type="Label" parent="SettingsPanel/Margin/VBox"]
+layout_mode = 2
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="Volumes" type="GridContainer" parent="SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="MasterLabel" type="Label" parent="SettingsPanel/Margin/VBox/Volumes"]
+layout_mode = 2
+text = "Master"
+
+[node name="Master" type="HSlider" parent="SettingsPanel/Margin/VBox/Volumes"]
+custom_minimum_size = Vector2(240, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="MasterValue" type="Label" parent="SettingsPanel/Margin/VBox/Volumes"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="MusicLabel" type="Label" parent="SettingsPanel/Margin/VBox/Volumes"]
+layout_mode = 2
+text = "Music"
+
+[node name="Music" type="HSlider" parent="SettingsPanel/Margin/VBox/Volumes"]
+custom_minimum_size = Vector2(240, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="MusicValue" type="Label" parent="SettingsPanel/Margin/VBox/Volumes"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="SFXLabel" type="Label" parent="SettingsPanel/Margin/VBox/Volumes"]
+layout_mode = 2
+text = "Sound Effects"
+
+[node name="SFX" type="HSlider" parent="SettingsPanel/Margin/VBox/Volumes"]
+custom_minimum_size = Vector2(240, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="SFXValue" type="Label" parent="SettingsPanel/Margin/VBox/Volumes"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Back" type="Button" parent="SettingsPanel/Margin/VBox"]
+custom_minimum_size = Vector2(180, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Back"
+
+[node name="Message" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -40.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+horizontal_alignment = 1
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("music")
+bus = &"Music"

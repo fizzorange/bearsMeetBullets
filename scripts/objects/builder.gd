@@ -1,7 +1,8 @@
 class_name Builder
-extends GameObject
-## The build cursor. Follows the mouse; keys 1-7 pick a blueprint, Tab/Esc
-## cancels, and E builds it if the player can afford it.
+extends Node2D
+## The local player's build cursor. Follows the mouse; keys 1-7 pick a
+## blueprint, Tab/Esc cancels, and E asks the server to build it (the server
+## checks the player can afford it). Only exists on machines with a local player.
 
 const SPR_NONE := "spr_blank"
 
@@ -19,36 +20,46 @@ const HOTKEYS: Array[StringName] = [&"build_1", &"build_2", &"build_3", &"build_
 
 ## Index into BLUEPRINTS, or -1 when nothing is selected.
 var selected := -1
+var _sprite: GameSprite
 
 
-func _create() -> void:
+func _ready() -> void:
 	Game.builder = self
+	_sprite = GameSprite.new()
+	add_child(_sprite)
+	_sprite.sprite_index = SPR_NONE
 
 
-func _step() -> void:
+func _exit_tree() -> void:
+	if Game.builder == self:
+		Game.builder = null
+
+
+func _physics_process(_delta: float) -> void:
 	# Builds at last tick's cursor position: the cursor moves after this.
-	if Input.is_action_just_pressed(&"build_place"):
-		_try_build()
+	if Input.is_action_just_pressed(&"build_place") and selected >= 0:
+		Game.control.request_action(&"build", [selected, position])
 	for i in HOTKEYS.size():
 		if Input.is_action_just_pressed(HOTKEYS[i]):
 			_select(i)
 	if Input.is_action_just_pressed(&"build_cancel"):
 		_select(-1)
 	position = get_global_mouse_position()
+	_sprite.advance()
 
 
 func _select(index: int) -> void:
 	selected = index
-	sprite_index = BLUEPRINTS[index].sprite if index >= 0 else SPR_NONE
+	_sprite.sprite_index = BLUEPRINTS[index].sprite if index >= 0 else SPR_NONE
 
 
-func _try_build() -> void:
-	if selected < 0:
+## Server side: build blueprint `index` at `at` if `p` can afford it.
+static func try_build(p: Player, index: int, at: Vector2) -> void:
+	if index < 0 or index >= BLUEPRINTS.size():
 		return
-	var bp := BLUEPRINTS[selected]
-	var p := Game.player
+	var bp := BLUEPRINTS[index]
 	if p.wood >= bp.wood and p.rock >= bp.rock and p.metal >= bp.metal:
-		Game.spawn(bp.scene, position, Game.LAYER_BUILDING)
+		Game.spawn(bp.scene, at, Game.LAYER_BUILDING)
 		p.wood -= bp.wood
 		p.rock -= bp.rock
 		p.metal -= bp.metal

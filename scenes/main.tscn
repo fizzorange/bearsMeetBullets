@@ -1,16 +1,15 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/core/game_control.gd" id="control"]
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/core/world_sync.gd" id="world_sync"]
 [ext_resource type="Texture2D" path="res://assets/sprites/spr_grass.png" id="grass"]
 [ext_resource type="PackedScene" path="res://objects/berry_bush.tscn" id="obj_berry_bush"]
 [ext_resource type="PackedScene" path="res://objects/berry_bush_poison.tscn" id="obj_berry_bush_poison"]
 [ext_resource type="PackedScene" path="res://objects/boulder.tscn" id="obj_boulder"]
-[ext_resource type="PackedScene" path="res://objects/builder.tscn" id="obj_builder"]
 [ext_resource type="PackedScene" path="res://objects/mushroom.tscn" id="obj_mushroom"]
 [ext_resource type="PackedScene" path="res://objects/mushroom_poison.tscn" id="obj_mushroom_poison"]
 [ext_resource type="PackedScene" path="res://objects/plane.tscn" id="obj_plane"]
-[ext_resource type="PackedScene" path="res://objects/player.tscn" id="obj_player"]
 [ext_resource type="PackedScene" path="res://objects/spawner.tscn" id="obj_spawner"]
 [ext_resource type="PackedScene" path="res://objects/tree.tscn" id="obj_tree"]
 [ext_resource type="PackedScene" path="res://objects/tree_mini.tscn" id="obj_tree_mini"]
@@ -778,9 +777,6 @@ position = Vector2(512, 448)
 [node name="Boulder43" parent="Instances_1" instance=ExtResource("obj_boulder")]
 position = Vector2(2272, 256)
 
-[node name="Builder" parent="Instances_1" instance=ExtResource("obj_builder")]
-position = Vector2(2880, 768)
-
 [node name="TreeMini" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
 position = Vector2(2304, 768)
 
@@ -922,16 +918,6 @@ position = Vector2(2656, 160)
 [node name="Plane" parent="Instances_1" instance=ExtResource("obj_plane")]
 position = Vector2(2528, 416)
 
-[node name="Player" parent="Player" instance=ExtResource("obj_player")]
-position = Vector2(2528, 672)
-
-[node name="Camera" type="Camera2D" parent="Player/Player"]
-zoom = Vector2(1.51778, 1.28)
-limit_left = 0
-limit_top = 0
-limit_right = 4800
-limit_bottom = 2700
-
 [node name="Tree107" parent="Player" instance=ExtResource("obj_tree")]
 position = Vector2(4704, 32)
 
@@ -1033,3 +1019,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("hud")
+
+[node name="WorldSync" type="Node" parent="."]
+script = ExtResource("world_sync")
