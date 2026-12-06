@@ -72,7 +72,7 @@ func _draw() -> void:
 	_text(10, 10, "Kills: %d" % control.kills)
 	if Game.swarm:
 		_text(10, 10 + _font.fixed_size + 4, "Bears: %d" % Game.swarm.bear_count())
-		_text(10, 10 + (_font.fixed_size + 4) * 2, "BPS: %.2f" % Game.swarm.bps)
+		_text(10, 10 + (_font.fixed_size + 4) * 2, "BPS: " + (("%.2f" % Game.swarm.bps) if Game.swarm.bps < 1e6 else String.num_scientific(snappedf(Game.swarm.bps, pow(10.0, floorf(log(Game.swarm.bps) / log(10.0)) - 2)))))
 	_draw_server_info()
 
 	if player.is_dead:

@@ -184,12 +184,19 @@ func _spawn_bears() -> void:
 	var seconds := (tick - SPAWN_DELAY) / TICKS_PER_SECOND
 	var base := START_BPS + BPS_PER_SECOND * seconds
 	if tick > ESCALATE_AFTER:
-		base *= pow(2.0, float(tick - ESCALATE_AFTER) / DOUBLING_TIME)
+		# Capped so it can't overflow to infinity in very long games.
+		base *= pow(2.0, minf(float(tick - ESCALATE_AFTER) / DOUBLING_TIME, 900.0))
 	var kills := Game.control.kills if Game.control else 0
 	bps = base + KILL_BPS * kills
+	if not is_finite(bps):
+		bps = 1e30
 	_spawn_progress += bps / TICKS_PER_SECOND
-	while _spawn_progress >= 1.0:
-		_spawn_progress -= 1.0
+	var due := floorf(_spawn_progress)
+	_spawn_progress -= due
+	# Only try as many as fit under the cap; the rest are simply skipped
+	# (at huge rates this would otherwise loop millions of times a tick).
+	var room := MAX_BEARS - bear_ids.size()
+	for i in mini(int(minf(due, room)), room):
 		spawn_bear(Vector2(Game.ROOM_SIZE.x, randf_range(0.0, Game.ROOM_SIZE.y)))
 
 
