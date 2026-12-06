@@ -3,9 +3,12 @@
 A port of my original GameMaker Studio 2 game. No source project was available, so everything was recovered from the compiled `data.win`: the sprites (decoded from the texture page), the fonts, the room layout, and the logic of every object event (disassembled from bytecode). Open this folder in Godot 4.7 and press F5.
 
 ## Main menu
-- **Start** hosts a world. Friends can join while you play; your address and port are shown in the top right of the screen.
-- **Join** connects to someone else's world: enter their address (their LAN IP, or their public IP if they've port-forwarded UDP 7777) and port.
+- **Start** hosts a world. With Steam running it opens a Steam lobby (no port forwarding needed); otherwise it hosts by IP on port 7777 and shows your address in the top right.
+- **Join** lists Steam games you can join (with Refresh), or connects to an IP host by address and port (their LAN IP, or their public IP if they've port-forwarded UDP 7777).
 - **Settings** has Master, Music and Sound Effects volume sliders (saved between sessions).
+
+### Steam
+Steam networking uses [GodotSteam](https://godotsteam.com) 4.24 (GDExtension, in `addons/godotsteam`, 64-bit Windows/Linux/macOS) and Valve's free test app **Spacewar (app id 480)** until the game has its own app id. Steam must be running and logged in. Everyone testing on Spacewar shares one lobby pool, so our lobbies are tagged `game=bears_meet_bullets` and the Join list only shows those. Friends can also use "Join Game" on you in the Steam friends list while their copy of the game is running. Each player needs their own Steam account (you can't join your own lobby from a second copy on the same account). `scripts/core/steam_net.gd` wraps it; without Steam the game falls back to IP multiplayer. Force IP with `-- --no-steam`.
 
 ### Multiplayer
 Like a Minecraft server: the host's game runs the world and everyone else joins it. You can also run a dedicated server with no player of its own:

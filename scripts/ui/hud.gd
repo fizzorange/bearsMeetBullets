@@ -86,6 +86,8 @@ func _draw_server_info() -> void:
 	var lines := PackedStringArray()
 	if Net.game_notice != "":
 		lines.append(Net.game_notice)
+	elif Net.hosting and Net.using_steam:
+		lines.append("Steam game open: friends can join from Join > Steam games")
 	elif Net.hosting:
 		var addrs := Net.local_addresses()
 		var where := ", ".join(addrs) if not addrs.is_empty() else "your IP"

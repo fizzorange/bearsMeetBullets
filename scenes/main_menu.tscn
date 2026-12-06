@@ -250,10 +250,10 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -260.0
-offset_top = -330.0
-offset_right = 260.0
-offset_bottom = -40.0
+offset_left = -300.0
+offset_top = -600.0
+offset_right = 300.0
+offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -272,6 +272,36 @@ theme_override_constants/separation = 10
 layout_mode = 2
 text = "Join a Server"
 horizontal_alignment = 1
+
+[node name="SteamHeading" type="Label" parent="JoinPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Steam games"
+
+[node name="LobbyScroll" type="ScrollContainer" parent="JoinPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Lobbies" type="VBoxContainer" parent="JoinPanel/Margin/VBox/LobbyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Refresh" type="Button" parent="JoinPanel/Margin/VBox"]
+custom_minimum_size = Vector2(180, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 28
+text = "Refresh"
+
+[node name="Separator" type="HSeparator" parent="JoinPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="IpHeading" type="Label" parent="JoinPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Or join by address"
 
 [node name="Grid" type="GridContainer" parent="JoinPanel/Margin/VBox"]
 layout_mode = 2

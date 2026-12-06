@@ -2,13 +2,18 @@ extends Node
 ## Autoload "Net": hosting, joining and leaving multiplayer sessions, and the
 ## switches between the main menu and the game.
 ##
-## Works like a Minecraft server: whoever presses Start hosts the world (other
-## players join with the host's IP address and port), or run a dedicated server
-## with no local player:
-##     godot --headless --path . -- --server [--port=7777]
-## For testing you can also skip the menu with `-- --host` or `-- --join=ADDRESS:PORT`.
+## Works like a Minecraft server: whoever presses Start hosts the world.
+## - With Steam running, Start opens a Steam lobby (see SteamNet) and friends
+##   join it from the Join menu or Steam's "Join Game"; no port forwarding.
+## - Otherwise Start opens an IP server on port 7777 and others join with the
+##   host's address and port. You can also run a dedicated IP server with no
+##   local player:  godot --headless --path . -- --server [--port=7777]
+## For testing you can skip the menu with `-- --host` or `-- --join=ADDRESS:PORT`,
+## and force IP instead of Steam with `-- --no-steam`.
 
 signal join_failed(reason: String)
+## A join started outside the Join screen (e.g. a Steam invite was accepted).
+signal join_started(description: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 7
@@ -17,6 +22,8 @@ const GAME_SCENE := "res://scenes/main.tscn"
 
 ## True while this instance runs the world for other players.
 var hosting := false
+## Hosting or joined through a Steam lobby rather than IP.
+var using_steam := false
 ## Hosting without a local player (started with --server).
 var dedicated := false
 var port := DEFAULT_PORT
@@ -26,10 +33,17 @@ var message := ""
 var game_notice := ""
 
 
+var _steam_pending := ""  # "host" or "join" while waiting on Steam
+
+
 func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	SteamNet.lobby_hosted.connect(_on_steam_lobby_hosted)
+	SteamNet.lobby_joined.connect(_on_steam_lobby_joined)
+	SteamNet.lobby_failed.connect(_on_steam_lobby_failed)
+	SteamNet.join_requested.connect(join_steam)
 	var args := OS.get_cmdline_user_args()
 	if "--server" in args:
 		dedicated = true
@@ -71,13 +85,37 @@ func host(p: int = DEFAULT_PORT) -> Error:
 	return OK
 
 
-## Start button: host a world others can join, or play offline if the port is taken.
+func steam_enabled() -> bool:
+	return SteamNet.available and not "--no-steam" in OS.get_cmdline_user_args()
+
+
+## Start button: host a world others can join (through Steam when it's
+## running, otherwise by IP), or play offline if neither works.
 func start_local_game() -> void:
 	game_notice = ""
+	_go_offline()
+	if steam_enabled():
+		_steam_pending = "host"
+		SteamNet.host_lobby()
+		return
+	_host_ip_or_offline()
+
+
+func _host_ip_or_offline() -> void:
 	if host(DEFAULT_PORT) != OK:
 		_go_offline()
 		game_notice = "Port %d is busy, so this game is offline (nobody can join)." % DEFAULT_PORT
 	_start_game()
+
+
+## Joins a Steam lobby; the game loads once connected, otherwise join_failed fires.
+func join_steam(lobby_id: int) -> void:
+	if not SteamNet.available:
+		return
+	_go_offline()
+	_steam_pending = "join"
+	join_started.emit("Joining Steam game...")
+	SteamNet.join_lobby(lobby_id)
 
 
 ## Starts connecting; the game scene loads once connected, otherwise join_failed fires.
@@ -120,6 +158,9 @@ func _go_offline() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	hosting = false
+	using_steam = false
+	_steam_pending = ""
+	SteamNet.leave_lobby()
 
 
 func _start_game() -> void:
@@ -132,8 +173,59 @@ func _on_connected() -> void:
 
 
 func _on_connection_failed() -> void:
+	var steam := using_steam
 	_go_offline()
-	join_failed.emit("Couldn't connect. Check the address and port, and that the server is running.")
+	_fail_join("Couldn't connect to that Steam game." if steam
+		else "Couldn't connect. Check the address and port, and that the server is running.")
+
+
+## Reports a failed join on the menu (or returns to it if we were in a game).
+func _fail_join(reason: String) -> void:
+	if get_tree().current_scene and get_tree().current_scene.scene_file_path == GAME_SCENE:
+		leave(reason)
+	else:
+		join_failed.emit(reason)
+
+
+func _on_steam_lobby_hosted(_lobby_id: int) -> void:
+	if _steam_pending != "host":
+		return
+	_steam_pending = ""
+	var peer := SteamNet.make_peer(true)
+	if peer == null:
+		SteamNet.leave_lobby()
+		_host_ip_or_offline()
+		return
+	multiplayer.multiplayer_peer = peer
+	hosting = true
+	using_steam = true
+	_start_game()
+
+
+func _on_steam_lobby_joined(_lobby_id: int) -> void:
+	if _steam_pending != "join":
+		return
+	_steam_pending = ""
+	var peer := SteamNet.make_peer(false)
+	if peer == null:
+		_go_offline()
+		_fail_join("Couldn't connect to that Steam game.")
+		return
+	multiplayer.multiplayer_peer = peer
+	using_steam = true
+	# The game scene loads when connected_to_server fires.
+
+
+func _on_steam_lobby_failed(reason: String) -> void:
+	var was := _steam_pending
+	_steam_pending = ""
+	if was == "host":
+		# Fall back to hosting by IP.
+		_host_ip_or_offline()
+		game_notice = "Steam lobby failed (%s) Hosting by IP instead." % reason
+	elif was == "join":
+		_go_offline()
+		_fail_join(reason)
 
 
 func _on_server_disconnected() -> void:

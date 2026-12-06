@@ -4,7 +4,7 @@ extends Control
 
 const PAPYRUS := preload("res://assets/fonts/font_die.fnt")
 const TEXT_COLOR := Color(0.96, 0.9, 0.74)
-const PANEL_COLOR := Color(0.16, 0.1, 0.05, 0.86)
+const PANEL_COLOR := Color(0.16, 0.1, 0.05, 0.95)
 const BUTTON_COLOR := Color(0.3, 0.19, 0.09, 0.92)
 const BUTTON_HOVER := Color(0.45, 0.29, 0.13, 0.95)
 const BUTTON_PRESSED := Color(0.22, 0.13, 0.05, 0.95)
@@ -17,6 +17,8 @@ const BORDER_COLOR := Color(0.08, 0.05, 0.02, 1)
 @onready var _port: LineEdit = $JoinPanel/Margin/VBox/Grid/Port
 @onready var _status: Label = $JoinPanel/Margin/VBox/Status
 @onready var _connect: Button = $JoinPanel/Margin/VBox/Buttons/Connect
+@onready var _lobbies: VBoxContainer = $JoinPanel/Margin/VBox/LobbyScroll/Lobbies
+@onready var _refresh: Button = $JoinPanel/Margin/VBox/Refresh
 @onready var _message: Label = $Message
 @onready var _music: AudioStreamPlayer = $Music
 
@@ -41,6 +43,9 @@ func _ready() -> void:
 	$JoinPanel/Margin/VBox/Buttons/Back.pressed.connect(_on_join_back)
 	$SettingsPanel/Margin/VBox/Back.pressed.connect(_show.bind(_menu))
 	Net.join_failed.connect(_on_join_failed)
+	Net.join_started.connect(_on_join_started)
+	_refresh.pressed.connect(_refresh_lobbies)
+	SteamNet.lobby_list_received.connect(_on_lobby_list)
 
 	_address.text = Settings.last_address
 	_port.text = str(Settings.last_port)
@@ -74,6 +79,7 @@ func _show(panel: Control) -> void:
 		p.visible = p == panel
 	if panel == _join_panel:
 		_status.text = ""
+		_refresh_lobbies()
 		_address.grab_focus()
 	elif panel == _menu:
 		$Menu/Start.grab_focus()
@@ -103,6 +109,57 @@ func _on_connect() -> void:
 	_connecting = true
 	_connect.disabled = true
 	_status.text = "Connecting to %s:%d..." % [address, port]
+
+
+func _refresh_lobbies() -> void:
+	for child in _lobbies.get_children():
+		child.queue_free()
+	if not SteamNet.available:
+		_lobby_note("Steam isn't available: %s" % SteamNet.init_error)
+		_refresh.disabled = true
+		return
+	_refresh.disabled = false
+	_lobby_note("Looking for games...")
+	SteamNet.request_lobbies()
+
+
+func _on_lobby_list(lobbies: Array[Dictionary]) -> void:
+	for child in _lobbies.get_children():
+		child.queue_free()
+	if lobbies.is_empty():
+		_lobby_note("No games found. Ask the host to press Start, then Refresh.")
+		return
+	for lobby in lobbies:
+		var b := Button.new()
+		b.text = "%s   (%d/%d)" % [lobby.name, lobby.players, SteamNet.MAX_MEMBERS]
+		b.add_theme_font_size_override(&"font_size", 28)
+		b.pressed.connect(_join_steam.bind(lobby.id))
+		_lobbies.add_child(b)
+
+
+func _lobby_note(text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override(&"font_size", 26)
+	_lobbies.add_child(l)
+
+
+func _join_steam(lobby_id: int) -> void:
+	if _connecting:
+		return
+	_connecting = true
+	_connect.disabled = true
+	_status.text = "Joining Steam game..."
+	Net.join_steam(lobby_id)
+
+
+func _on_join_started(description: String) -> void:
+	if not _join_panel.visible:
+		_show(_join_panel)
+	_connecting = true
+	_connect.disabled = true
+	_status.text = description
 
 
 func _on_join_failed(reason: String) -> void:
