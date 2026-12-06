@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/menu_bears.gd" id="menu_bears"]
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="script"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/menu_theme_temp.ogg" id="music"]
 [ext_resource type="FontFile" path="res://assets/fonts/font_die.fnt" id="papyrus"]
@@ -194,6 +195,17 @@ offset_left = 427.0
 offset_top = 170.0
 mouse_filter = 2
 texture = ExtResource("plane")
+
+[node name="Bears" type="Control" parent="Background"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("menu_bears")
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 1
