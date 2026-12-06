@@ -1,36 +1,37 @@
 class_name PlayerInput
 extends RefCounted
-## What a player is pressing this tick. Filled from the keyboard for the local
-## player, or from network messages for remote players.
+## What a player is pressing, packed as bits for sending over the network.
 
-var left := false
-var right := false
-var down := false
-var up := false
+const LEFT := 1
+const RIGHT := 2
+const DOWN := 4
+const UP := 8
+const USE := 16
+const MOVE_KEYS := LEFT | RIGHT | DOWN | UP
+
+var bits := 0
 ## E held (smelting in a furnace).
-var use := false
+var use: bool:
+	get:
+		return bits & USE != 0
 ## Space pressed: consumed by the player's next step.
 var wake := false
 
 
 static func local_bits() -> int:
-	var bits := 0
+	var b := 0
 	if Input.is_action_pressed(&"move_left"):
-		bits |= 1
+		b |= LEFT
 	if Input.is_action_pressed(&"move_right"):
-		bits |= 2
+		b |= RIGHT
 	if Input.is_action_pressed(&"move_down"):
-		bits |= 4
+		b |= DOWN
 	if Input.is_action_pressed(&"move_up"):
-		bits |= 8
+		b |= UP
 	if Input.is_action_pressed(&"build_place"):
-		bits |= 16
-	return bits
+		b |= USE
+	return b
 
 
-func set_bits(bits: int) -> void:
-	left = bits & 1 != 0
-	right = bits & 2 != 0
-	down = bits & 4 != 0
-	up = bits & 8 != 0
-	use = bits & 16 != 0
+func set_bits(value: int) -> void:
+	bits = value

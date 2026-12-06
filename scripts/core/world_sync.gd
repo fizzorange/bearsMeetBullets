@@ -13,6 +13,12 @@ extends Node
 ## Objects placed in scenes/main.tscn get the same ids on every machine (in
 ## scene order); objects created at runtime get ids from the server.
 ##
+## Smoothing: your own player moves instantly on your machine (prediction)
+## and is corrected against the server's answer (see Player.reconcile). Other
+## players and bears are drawn a few ticks in the past, blending between the
+## two snapshots around that moment, so packets arriving unevenly over the
+## internet don't make them stutter.
+##
 ## Lives in the main scene as the last child of Main, so it runs after
 ## everything else each tick.
 
@@ -21,7 +27,15 @@ enum Ev { SPAWN, DESTROY, SPRITE }
 const SCENE_LAYERS: Array[StringName] = [&"Player", &"Instances_1", &"building", &"Instances_2", &"monster", &"bullet"]
 const FIRST_RUNTIME_ID := 1_000_000
 const PLAYER_SCENE := preload("res://objects/player.tscn")
-const SKIN_COUNT := 3
+## Server: send positions/stats every this many ticks (30 per second).
+const SNAPSHOT_INTERVAL := 2
+## Client: how far in the past (in ticks) other objects are drawn. Must cover
+## the snapshot interval plus typical jitter.
+const INTERP_DELAY := 8.0
+## Client: how many ticks of snapshot arrivals to judge the connection by.
+const CLOCK_WINDOW := 120
+## Client: snap instead of blending when an object jumps further than this.
+const TELEPORT_DISTANCE := 200.0
 
 ## Every networked object by id.
 var objects := {}
@@ -32,6 +46,19 @@ var _removed_scene_ids: Array[int] = []
 ## Clients that have loaded the world and receive updates.
 var _ready_peers: Array[int] = []
 var _events: Array = []
+var _tick := 0
+## Client interpolation: server tick we're drawing, newest tick received, and
+## recent (tick, position) samples per object id.
+var _render_tick := -1.0
+var _samples := {}
+## Client clock: ticks since we started, and (client tick, server tick minus
+## client tick) for recent snapshots. The largest offset comes from the
+## fastest-arriving packet, so following it ignores network jitter.
+var _client_tick := 0
+var _offsets: Array[Vector2i] = []
+var _best_offset := 0
+var _latest_snapshot_tick := -1
+var _latest_stats_tick := -1
 
 
 func _ready() -> void:
@@ -102,21 +129,29 @@ func _spawn_player(peer_id: int) -> Player:
 		p.skin = skin) as Player
 
 
+## Lowest skin number not in use: the host (or first player) gets 0, the
+## next player 1, and so on.
 func _free_skin() -> int:
-	for skin in SKIN_COUNT:
-		if not Game.players.any(func(p: Player) -> bool: return p.skin == skin):
-			return skin
-	return Game.players.size() % SKIN_COUNT
+	var skin := 0
+	while Game.players.any(func(p: Player) -> bool: return p.skin == skin):
+		skin += 1
+	return skin
 
 
 func _physics_process(_delta: float) -> void:
-	if not Game.authority or _ready_peers.is_empty():
+	if not Game.authority:
+		_interpolate()
+		return
+	_tick += 1
+	if _ready_peers.is_empty():
 		_events.clear()
 		return
 	if not _events.is_empty():
 		for peer in _ready_peers:
 			_receive_events.rpc_id(peer, _events)
 		_events.clear()
+	if _tick % SNAPSHOT_INTERVAL != 0:
+		return
 	var ids := PackedInt32Array()
 	var positions := PackedVector2Array()
 	for obj: GameObject in objects.values():
@@ -125,10 +160,10 @@ func _physics_process(_delta: float) -> void:
 			positions.append(obj.position)
 	var kills := Game.control.kills if Game.control else 0
 	for peer in _ready_peers:
-		_receive_snapshot.rpc_id(peer, kills, ids, positions)
+		_receive_snapshot.rpc_id(peer, _tick, kills, ids, positions)
 		var p := Game.player_for_peer(peer)
 		if p:
-			_receive_stats.rpc_id(peer, p.pack_stats())
+			_receive_stats.rpc_id(peer, _tick, p.pack_stats(), p.position, p.processed_seq)
 
 
 ## Everything a newly joined client needs to match the current world.
@@ -176,11 +211,12 @@ func _on_peer_disconnected(peer: int) -> void:
 		p.destroy()
 
 
-@rpc("any_peer", "call_remote", "unreliable_ordered")
-func _receive_input(bits: int) -> void:
+# Unordered on purpose: inputs carry sequence numbers and old ones are skipped.
+@rpc("any_peer", "call_remote", "unreliable")
+func _receive_input(inputs: PackedInt32Array) -> void:
 	var p := Game.player_for_peer(multiplayer.get_remote_sender_id())
 	if p:
-		p.input.set_bits(bits)
+		p.queue_inputs(inputs)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -192,8 +228,9 @@ func _receive_action(action: StringName, args: Array) -> void:
 
 # --- Client side ------------------------------------------------------------------
 
-func send_input(bits: int) -> void:
-	_receive_input.rpc_id(1, bits)
+## `inputs` holds the latest (seq, bits) pairs, oldest first.
+func send_input(inputs: PackedInt32Array) -> void:
+	_receive_input.rpc_id(1, inputs)
 
 
 func send_action(action: StringName, args: Array) -> void:
@@ -213,7 +250,8 @@ func _receive_events(events: Array) -> void:
 					obj.destroy()
 			Ev.SPRITE:
 				var obj: GameObject = objects.get(ev[1])
-				if obj:
+				# Our own player's sprite is predicted locally.
+				if obj and obj != Game.local_player:
 					obj.sprite_index = ev[2]
 
 
@@ -233,17 +271,91 @@ func _client_spawn(scene: Node, ev: Array) -> void:
 	objects[id] = inst
 
 
-@rpc("authority", "call_remote", "unreliable_ordered")
-func _receive_snapshot(kills: int, ids: PackedInt32Array, positions: PackedVector2Array) -> void:
-	if Game.control:
-		Game.control.kills = kills
+# Snapshots and stats are sent unordered (an ordered channel throws away
+# every packet that arrives after a newer one, which jitter causes a lot);
+# they carry the server tick and are sorted here instead.
+@rpc("authority", "call_remote", "unreliable")
+func _receive_snapshot(tick: int, kills: int, ids: PackedInt32Array, positions: PackedVector2Array) -> void:
+	if tick > _latest_snapshot_tick:
+		_latest_snapshot_tick = tick
+		if Game.control:
+			Game.control.kills = kills
+	_offsets.append(Vector2i(_client_tick, tick - _client_tick))
+	while _offsets[0].x < _client_tick - CLOCK_WINDOW:
+		_offsets.pop_front()
+	_best_offset = _offsets[0].y
+	for o in _offsets:
+		_best_offset = maxi(_best_offset, o.y)
+	if _render_tick < 0:
+		_render_tick = tick - INTERP_DELAY
 	for i in ids.size():
-		var obj: GameObject = objects.get(ids[i])
-		if obj:
+		var id := ids[i]
+		var obj: GameObject = objects.get(id)
+		if obj == null or obj == Game.local_player:
+			continue
+		var list: Array = _samples.get(id, [])
+		if list.is_empty():
 			obj.position = positions[i]
+			obj.reset_physics_interpolation()
+		var sample := Vector3(positions[i].x, positions[i].y, tick)
+		var at := list.size()
+		while at > 0 and list[at - 1].z > tick:
+			at -= 1
+		if at > 0 and list[at - 1].z == tick:
+			continue
+		# Too old to matter (we've already drawn past it).
+		if at == 0 and not list.is_empty() and tick < _render_tick:
+			continue
+		list.insert(at, sample)
+		_samples[id] = list
 
 
-@rpc("authority", "call_remote", "unreliable_ordered")
-func _receive_stats(stats: PackedFloat32Array) -> void:
-	if Game.local_player:
-		Game.local_player.unpack_stats(stats)
+@rpc("authority", "call_remote", "unreliable")
+func _receive_stats(tick: int, stats: PackedFloat32Array, server_pos: Vector2, ack: int) -> void:
+	if tick <= _latest_stats_tick:
+		return
+	_latest_stats_tick = tick
+	var me := Game.local_player
+	if me:
+		me.unpack_stats(stats)
+		me.reconcile(server_pos, ack)
+
+
+## Client: draw each synced object where it was INTERP_DELAY ticks ago,
+## blending between the snapshots around that moment.
+func _interpolate() -> void:
+	_client_tick += 1
+	if _render_tick < 0:
+		return
+	# Advance one tick per tick, drifting very gently toward the target delay
+	# (so motion stays even); jump if we're far off (after a lag spike).
+	var target := float(_client_tick + _best_offset) - INTERP_DELAY
+	var drift := target - (_render_tick + 1.0)
+	if absf(drift) > 30.0:
+		_render_tick = target
+	else:
+		_render_tick += 1.0 + clampf(drift * 0.02, -0.03, 0.03)
+	for id: int in _samples.keys():
+		var obj: GameObject = objects.get(id)
+		var list: Array = _samples[id]
+		if obj == null:
+			_samples.erase(id)
+			continue
+		# Drop samples we're done with, keeping one at or before render time.
+		while list.size() >= 2 and list[1].z <= _render_tick:
+			list.pop_front()
+		var a: Vector3 = list[0]
+		var pos := Vector2(a.x, a.y)
+		if list.size() >= 2 and a.z < _render_tick:
+			var b: Vector3 = list[1]
+			var t := clampf((_render_tick - a.z) / (b.z - a.z), 0.0, 1.0)
+			var to := Vector2(b.x, b.y)
+			if pos.distance_to(to) > TELEPORT_DISTANCE:
+				pos = to if t >= 1.0 else pos
+			else:
+				pos = pos.lerp(to, t)
+		if obj.position.distance_to(pos) > TELEPORT_DISTANCE:
+			obj.position = pos
+			obj.reset_physics_interpolation()
+		else:
+			obj.position = pos

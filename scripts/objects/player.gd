@@ -18,14 +18,31 @@ const CAMPFIRE_DAMAGE := 2.0
 
 const SPR_DEAD := "spr_player_dead"
 ## Sprite prefix per skin: idle is "<prefix>", running "<prefix>_run_left/right".
+## Skin 0 is the host (or first player), 1 the next to join, 2 the third.
+## Everyone after that uses the third skin in a shade of grey.
 const SKINS: Array[String] = ["spr_player", "spr_player2", "spr_player3"]
+const GREY_SHADES: Array[float] = [0.9, 0.55, 1.15, 0.4, 0.75]
+const GREY_SHADER := preload("res://assets/shaders/grey_skin.gdshader")
 
 const CAMERA_ZOOM := Vector2(1.51778, 1.28)
+## Server: remote players' inputs are held back this many ticks so network
+## jitter doesn't make them stop and start.
+const INPUT_BUFFER := 3
+## Server: if more inputs than this are waiting, apply two per tick to catch up.
+const INPUT_CATCH_UP := 8
+## Server: drop the oldest inputs beyond this many (a client running fast).
+const INPUT_QUEUE_MAX := 12
+## Snap the camera instead of sliding when corrected further than this.
+const TELEPORT_DISTANCE := 200.0
 
 ## Which machine controls this player (1 = the host).
 var peer_id := 1
 var skin := 0
+## Latest input applied (keys held, E held, wake request).
 var input := PlayerInput.new()
+## Sequence number of the last input the server applied (sent back to the
+## owner so it can replay newer inputs on top of the server's position).
+var processed_seq := 0
 ## The shelter we fell asleep in.
 var shelter: Shelter
 
@@ -51,10 +68,15 @@ var wood := 0
 var rock := 0
 var metal := 0
 
-
 var _spr_idle: String
 var _spr_run_left: String
 var _spr_run_right: String
+## Server: inputs received but not applied yet, as (seq, bits), oldest first.
+var _input_queue: Array[Vector2i] = []
+var _last_received_seq := 0
+var _input_buffering := true
+## Owning client: inputs sent but not yet confirmed by the server.
+var _unconfirmed: Array[Vector2i] = []
 
 
 func _create() -> void:
@@ -64,15 +86,21 @@ func _create() -> void:
 	collision_layer = Collision.PLAYER
 	collision_mask = Collision.CAMPFIRE | Collision.ITEM
 	monitoring = true
-	var prefix := SKINS[skin % SKINS.size()]
+	var prefix := SKINS[mini(skin, SKINS.size() - 1)]
 	_spr_idle = prefix
 	_spr_run_left = prefix + "_run_left"
 	_spr_run_right = prefix + "_run_right"
+	if skin >= SKINS.size():
+		var mat := ShaderMaterial.new()
+		mat.shader = GREY_SHADER
+		mat.set_shader_parameter(&"shade", GREY_SHADES[(skin - SKINS.size()) % GREY_SHADES.size()])
+		sprite.material = mat
 	sprite_index = _spr_idle
 	if peer_id == multiplayer.get_unique_id():
 		Game.local_player = self
 		var cam := Camera2D.new()
 		cam.zoom = CAMERA_ZOOM
+		cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 		cam.limit_left = 0
 		cam.limit_top = 0
 		cam.limit_right = int(Game.ROOM_SIZE.x)
@@ -99,6 +127,7 @@ func apply_net_extra(extra: Dictionary) -> void:
 ## Back to a fresh start at the crash site (multiplayer respawn).
 func respawn() -> void:
 	position = Game.PLAYER_SPAWN
+	reset_physics_interpolation()
 	walk_speed = 3.0
 	hunger = 3000.0
 	max_hunger = 3000.0
@@ -120,11 +149,89 @@ func respawn() -> void:
 	sprite_index = _spr_idle
 
 
+# --- Input and movement -------------------------------------------------------
+
+## Server: queue inputs from the controlling machine. `packed` holds
+## (seq, bits) pairs, oldest first; ones already received are skipped.
+func queue_inputs(packed: PackedInt32Array) -> void:
+	for i in range(0, packed.size() - 1, 2):
+		var seq := packed[i]
+		if seq > _last_received_seq:
+			_last_received_seq = seq
+			_input_queue.append(Vector2i(seq, packed[i + 1]))
+	while _input_queue.size() > INPUT_QUEUE_MAX:
+		processed_seq = _input_queue.pop_front().x
+
+
+## Moves for one tick of held keys. Shared by the server and the owning
+## client's prediction, so both land on the same spot.
+func move(bits: int) -> void:
+	if frozen:
+		return
+	# Every held key moves the player by the full walk speed on its own, so
+	# going diagonally is faster than going straight (original behaviour,
+	# kept on purpose). While tripping, each key moves along a different
+	# axis instead. Keys are handled in the original's order: A, D, S, W.
+	if bits & PlayerInput.LEFT:
+		_walk(Vector2(-walk_speed, 0), Vector2(0, walk_speed))
+	if bits & PlayerInput.RIGHT:
+		_walk(Vector2(walk_speed, 0), Vector2(0, -walk_speed))
+	if bits & PlayerInput.DOWN:
+		_walk(Vector2(0, walk_speed), Vector2(-walk_speed, 0))
+	if bits & PlayerInput.UP:
+		_walk(Vector2(0, -walk_speed), Vector2(walk_speed, 0))
+
+
+func _walk(normal: Vector2, tripped: Vector2) -> void:
+	position += tripped if tripping else normal
+
+
+## The sprite to show for these held keys.
+func _sprite_for(bits: int) -> String:
+	if is_dead:
+		return SPR_DEAD
+	if bits & PlayerInput.MOVE_KEYS == 0:
+		return _spr_idle
+	var s := sprite_index
+	if not frozen:
+		var left := bits & PlayerInput.LEFT != 0
+		var right := bits & PlayerInput.RIGHT != 0
+		if left:
+			s = _spr_run_left
+		if right:
+			s = _spr_run_right
+		if bits & PlayerInput.DOWN and not left:
+			s = _spr_run_right
+		if bits & PlayerInput.UP and not right:
+			s = _spr_run_left
+	return s
+
+
+## Owning client: move right away instead of waiting for the server.
+func predict(seq: int, bits: int) -> void:
+	_unconfirmed.append(Vector2i(seq, bits))
+	move(bits)
+	sprite_index = _sprite_for(bits)
+
+
+## Owning client: take the server's position for input `ack` and replay the
+## inputs it hasn't applied yet on top of it.
+func reconcile(server_pos: Vector2, ack: int) -> void:
+	while not _unconfirmed.is_empty() and _unconfirmed[0].x <= ack:
+		_unconfirmed.pop_front()
+	var before := position
+	position = server_pos
+	for entry in _unconfirmed:
+		move(entry.y)
+	if before.distance_to(position) > TELEPORT_DISTANCE:
+		reset_physics_interpolation()
+
+
 ## Stats the owning client needs for its HUD.
 func pack_stats() -> PackedFloat32Array:
 	var flags := int(has_axe) | int(has_pickaxe) << 1 | int(has_wood_pickaxe) << 2 \
-		| int(tripping) << 3 | int(is_dead) << 4 | int(sleeping) << 5
-	return PackedFloat32Array([hp, max_hp, hunger, max_hunger, wood, rock, metal, flags])
+		| int(tripping) << 3 | int(is_dead) << 4 | int(sleeping) << 5 | int(frozen) << 6
+	return PackedFloat32Array([hp, max_hp, hunger, max_hunger, wood, rock, metal, flags, walk_speed])
 
 
 func unpack_stats(s: PackedFloat32Array) -> void:
@@ -142,6 +249,8 @@ func unpack_stats(s: PackedFloat32Array) -> void:
 	tripping = flags & 8 != 0
 	is_dead = flags & 16 != 0
 	sleeping = flags & 32 != 0
+	frozen = flags & 64 != 0
+	walk_speed = s[8]
 
 
 func give_tool(tool: Tool) -> void:
@@ -163,32 +272,21 @@ func _alarm(index: int) -> void:
 
 
 func _step() -> void:
-	var left := input.left
-	var right := input.right
-	var down := input.down
-	var up := input.up
-	var any_key := left or right or down or up
-	var next_sprite := sprite_index
-
-	if not frozen:
-		# Every held key moves the player by the full walk speed on its own, so
-		# going diagonally is faster than going straight (original behaviour,
-		# kept on purpose). While tripping, each key moves along a different
-		# axis instead. Keys are handled in the original's order: A, D, S, W.
-		if left:
-			_walk(Vector2(-walk_speed, 0), Vector2(0, walk_speed))
-			next_sprite = _spr_run_left
-		if right:
-			_walk(Vector2(walk_speed, 0), Vector2(0, -walk_speed))
-			next_sprite = _spr_run_right
-		if down:
-			_walk(Vector2(0, walk_speed), Vector2(-walk_speed, 0))
-			if not left:
-				next_sprite = _spr_run_right
-		if up:
-			_walk(Vector2(0, -walk_speed), Vector2(walk_speed, 0))
-			if not right:
-				next_sprite = _spr_run_left
+	# Apply this tick's input (two if the client got ahead, none if its
+	# input hasn't arrived yet).
+	var remote := peer_id != multiplayer.get_unique_id()
+	if remote and _input_buffering and _input_queue.size() >= INPUT_BUFFER:
+		_input_buffering = false
+	var steps := mini(_input_queue.size(), 2 if _input_queue.size() > INPUT_CATCH_UP else 1)
+	if remote and _input_buffering:
+		steps = 0
+	elif remote and _input_queue.is_empty():
+		_input_buffering = true
+	for i in steps:
+		var entry: Vector2i = _input_queue.pop_front()
+		processed_seq = entry.x
+		input.set_bits(entry.y)
+		move(entry.y)
 
 	if input.wake:
 		input.wake = false
@@ -201,12 +299,9 @@ func _step() -> void:
 		hp -= STARVE_DAMAGE
 	if hp > 0:
 		hunger -= HUNGER_DRAIN
-	if not any_key:
-		next_sprite = _spr_idle
 	if hp <= 0:
 		is_dead = true
-		next_sprite = SPR_DEAD
-	sprite_index = next_sprite
+	sprite_index = _sprite_for(input.bits)
 
 	if tripping and alarms[ALARM_TRIP] < 0:
 		alarms[ALARM_TRIP] = TRIP_TIME
@@ -224,10 +319,6 @@ func _step() -> void:
 	# The metal pickaxe replaces the wooden one.
 	if has_pickaxe:
 		has_wood_pickaxe = false
-
-
-func _walk(normal: Vector2, tripped: Vector2) -> void:
-	position += tripped if tripping else normal
 
 
 func _collide() -> void:

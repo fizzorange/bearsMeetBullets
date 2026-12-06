@@ -6,7 +6,7 @@ const PATH := "user://settings.cfg"
 const BUSES: Array[StringName] = [&"Master", &"Music", &"SFX"]
 
 ## Linear volume 0..1 per bus.
-var volumes := {&"Master": 1.0, &"Music": 1.0, &"SFX": 1.0}
+var volumes := {&"Master": 1.0, &"Music": 0.2, &"SFX": 1.0}
 ## Last server joined, pre-filled on the Join screen.
 var last_address := ""
 var last_port := 7777

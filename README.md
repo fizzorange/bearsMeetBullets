@@ -12,7 +12,11 @@ Like a Minecraft server: the host's game runs the world and everyone else joins 
 
     godot --headless --path . -- --server --port=7777
 
-Each player has their own health, hunger, tools and resources. Bears chase the nearest player. With other players around, R respawns just you at the crash site; when you're playing alone it restarts the whole world as before. Players 2 and 3 use the `spr_player2` / `spr_player3` skins.
+Each player has their own health, hunger, tools and resources. Bears chase the nearest player. Furnaces drop the finished metal bar in front of them for anyone to pick up. With other players around, R respawns just you at the crash site; when you're playing alone it restarts the whole world as before.
+
+Skins go by join order: the host (or first player) uses `spr_player`, the second `spr_player2`, the third `spr_player3`, and everyone after that `spr_player3` in a shade of grey.
+
+Movement is smoothed for internet play: your own player moves instantly on your screen (client-side prediction, corrected against the server), and other players and bears are drawn ~130 ms in the past, blended between server snapshots. Tested through a simulated connection with 120 ms delay, ±40 ms jitter and 3% packet loss.
 
 For testing you can skip the menu with `-- --host` or `-- --join=ADDRESS:PORT`.
 
@@ -43,7 +47,7 @@ Berries and mushrooms restore hunger. Avoid the poison ones: poison mushrooms sc
 - `scripts/core/settings.gd` (`Settings` autoload): volume settings and the last server joined, saved to `user://settings.cfg`.
 - `scripts/ui/main_menu.gd` + `scenes/main_menu.tscn`: the main menu (the game's main scene).
 - `scripts/objects/*.gd`: one script per object (player, build cursor, bear, turret, ...). Every number (costs, damage, timers) matches the original.
-- `assets/audio/music/menu_theme_temp.ogg`: temporary main menu theme (Music bus). Audio buses are in `default_bus_layout.tres`.
+- `assets/audio/music/menu_theme_temp.ogg`: temporary main menu theme; `death_theme.ogg` loops on the death screen (both on the Music bus, default 20%). Audio buses are in `default_bus_layout.tres`.
 - `scripts/ui/hud.gd`: the HUD, using the original GUI coordinates and the original Arial/Papyrus bitmap fonts.
 - `objects/*.tscn` are reusable scenes. `scenes/main.tscn` places all 323 original instances on the original layers (z-index matches GameMaker depth). Processing order follows the scene tree, so don't reorder those layers.
 

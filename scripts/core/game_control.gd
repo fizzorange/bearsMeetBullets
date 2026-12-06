@@ -14,7 +14,12 @@ const GOD_MODE_HP := 100000.0
 const GOD_MODE_HUNGER_BONUS := 1000.0
 const GOD_MODE_RESOURCES := 999
 
+## Inputs re-sent in every packet, so a lost packet costs nothing.
+const INPUT_REDUNDANCY := 6
+
 var kills := 0
+var _input_seq := 0
+var _recent_inputs := PackedInt32Array()
 
 
 func _ready() -> void:
@@ -29,11 +34,20 @@ func _physics_process(_delta: float) -> void:
 	if Net.dedicated:
 		return
 	var bits := PlayerInput.local_bits()
+	_input_seq += 1
+	var me := Game.local_player
 	if Game.authority:
-		if is_instance_valid(Game.local_player):
-			Game.local_player.input.set_bits(bits)
+		if is_instance_valid(me):
+			me.queue_inputs(PackedInt32Array([_input_seq, bits]))
 	elif Game.sync:
-		Game.sync.send_input(bits)
+		# Send this tick's input (plus the last few, in case packets get lost)
+		# and move right away; the server's answer gets reconciled later.
+		_recent_inputs.append_array(PackedInt32Array([_input_seq, bits]))
+		if _recent_inputs.size() > INPUT_REDUNDANCY * 2:
+			_recent_inputs = _recent_inputs.slice(_recent_inputs.size() - INPUT_REDUNDANCY * 2)
+		Game.sync.send_input(_recent_inputs)
+		if is_instance_valid(me):
+			me.predict(_input_seq, bits)
 	if Input.is_action_just_pressed(&"wake"):
 		request_action(&"wake")
 	if Input.is_action_just_pressed(&"restart"):
