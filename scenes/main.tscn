@@ -13,7 +13,6 @@
 [ext_resource type="PackedScene" path="res://objects/mushroom.tscn" id="obj_mushroom"]
 [ext_resource type="PackedScene" path="res://objects/mushroom_poison.tscn" id="obj_mushroom_poison"]
 [ext_resource type="PackedScene" path="res://objects/plane.tscn" id="obj_plane"]
-[ext_resource type="PackedScene" path="res://objects/spawner.tscn" id="obj_spawner"]
 [ext_resource type="PackedScene" path="res://objects/tree.tscn" id="obj_tree"]
 [ext_resource type="PackedScene" path="res://objects/tree_mini.tscn" id="obj_tree_mini"]
 
@@ -121,9 +120,6 @@ position = Vector2(1408, 736)
 
 [node name="Boulder25" parent="bullet" instance=ExtResource("obj_boulder")]
 position = Vector2(800, 992)
-
-[node name="Spawner" parent="monster" instance=ExtResource("obj_spawner")]
-position = Vector2(4864, 2528)
 
 [node name="Control" type="Node2D" parent="Instances_2"]
 script = ExtResource("control")

@@ -171,7 +171,8 @@ func _physics_process(_delta: float) -> void:
 			positions.append(obj.position)
 	var kills := Game.control.kills if Game.control else 0
 	for peer in _ready_peers:
-		_receive_snapshot.rpc_id(peer, tick, kills, ids, positions)
+		var bps := Game.swarm.bps if Game.swarm else 0.0
+		_receive_snapshot.rpc_id(peer, tick, kills, bps, ids, positions)
 		var p := Game.player_for_peer(peer)
 		if p:
 			_receive_stats.rpc_id(peer, tick, p.pack_stats(), p.position, p.processed_seq)
@@ -288,11 +289,13 @@ func _client_spawn(scene: Node, ev: Array) -> void:
 # every packet that arrives after a newer one, which jitter causes a lot);
 # they carry the server tick and are sorted here instead.
 @rpc("authority", "call_remote", "unreliable")
-func _receive_snapshot(server_tick: int, kills: int, ids: PackedInt32Array, positions: PackedVector2Array) -> void:
+func _receive_snapshot(server_tick: int, kills: int, bps: float, ids: PackedInt32Array, positions: PackedVector2Array) -> void:
 	if server_tick > _latest_snapshot_tick:
 		_latest_snapshot_tick = server_tick
 		if Game.control:
 			Game.control.kills = kills
+		if Game.swarm:
+			Game.swarm.bps = bps
 	_offsets.append(Vector2i(_client_tick, server_tick - _client_tick))
 	while _offsets[0].x < _client_tick - CLOCK_WINDOW:
 		_offsets.pop_front()

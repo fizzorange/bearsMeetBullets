@@ -4,6 +4,7 @@ extends Node
 ## the game can handle thousands of them.
 ##
 ## Server (or offline), every tick:
+## 0. new bears arrive at the current bears-per-second rate;
 ## 1. bears walk 1 px straight at the nearest player;
 ## 2. a spatial grid of bears is built so collision checks only look at
 ##    nearby bears;
@@ -35,6 +36,22 @@ const BULLET_OVERSHOOT := 64.0
 const FIRE_INTERVAL := 10
 ## Safety valve for the exponential spawning.
 const MAX_BEARS := 5000
+
+## Spawning, in bears per second (BPS). Bears start coming from the east
+## edge after SPAWN_DELAY ticks at START_BPS, the rate creeps up by
+## BPS_PER_SECOND, and once the world is ESCALATE_AFTER ticks old it doubles
+## every DOUBLING_TIME ticks. Every kill adds KILL_BPS on top.
+const TICKS_PER_SECOND := 60.0
+const SPAWN_DELAY := 5000  # ~80 s
+const START_BPS := 0.03
+const BPS_PER_SECOND := 0.0005
+const ESCALATE_AFTER := 18000  # 5 minutes
+const DOUBLING_TIME := 7200  # 2 minutes
+const KILL_BPS := 0.002
+
+## Current spawn rate (sent to clients for the HUD).
+var bps := 0.0
+var _spawn_progress := 0.0
 
 const BEAR_SPRITE := "spr_bear"
 const BULLET_SPRITE := "spr_bullet"
@@ -146,6 +163,7 @@ func _physics_process(_delta: float) -> void:
 # --- Server --------------------------------------------------------------------
 
 func _server_tick() -> void:
+	_spawn_bears()
 	_move_bears()
 	_build_grid()
 	_update_bullets(true)
@@ -153,6 +171,23 @@ func _server_tick() -> void:
 	_fire_turrets()
 	_remove_dead_bears()
 	_send_updates()
+
+
+func _spawn_bears() -> void:
+	var tick := Game.sync.tick if Game.sync else 0
+	if tick < SPAWN_DELAY:
+		bps = 0.0
+		return
+	var seconds := (tick - SPAWN_DELAY) / TICKS_PER_SECOND
+	var base := START_BPS + BPS_PER_SECOND * seconds
+	if tick > ESCALATE_AFTER:
+		base *= pow(2.0, float(tick - ESCALATE_AFTER) / DOUBLING_TIME)
+	var kills := Game.control.kills if Game.control else 0
+	bps = base + KILL_BPS * kills
+	_spawn_progress += bps / TICKS_PER_SECOND
+	while _spawn_progress >= 1.0:
+		_spawn_progress -= 1.0
+		spawn_bear(Vector2(Game.ROOM_SIZE.x, randf_range(0.0, Game.ROOM_SIZE.y)))
 
 
 func _move_bears() -> void:
