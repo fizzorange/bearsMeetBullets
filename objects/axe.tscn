@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/tool_pickup.gd" id="1_script"]
+
+[node name="Axe" type="Area2D"]
+script = ExtResource("1_script")
+start_sprite = "spr_axe"
+tool_name = "axe"

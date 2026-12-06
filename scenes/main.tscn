@@ -1,0 +1,1035 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/control.gd" id="control"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spr_grass.png" id="grass"]
+[ext_resource type="PackedScene" path="res://objects/berry_bush.tscn" id="obj_berry_bush"]
+[ext_resource type="PackedScene" path="res://objects/berry_bush_poison.tscn" id="obj_berry_bush_poison"]
+[ext_resource type="PackedScene" path="res://objects/boulder.tscn" id="obj_boulder"]
+[ext_resource type="PackedScene" path="res://objects/builder.tscn" id="obj_builder"]
+[ext_resource type="PackedScene" path="res://objects/mushroom.tscn" id="obj_mushroom"]
+[ext_resource type="PackedScene" path="res://objects/mushroom_poison.tscn" id="obj_mushroom_poison"]
+[ext_resource type="PackedScene" path="res://objects/plane.tscn" id="obj_plane"]
+[ext_resource type="PackedScene" path="res://objects/player.tscn" id="obj_player"]
+[ext_resource type="PackedScene" path="res://objects/spawner.tscn" id="obj_spawner"]
+[ext_resource type="PackedScene" path="res://objects/tree.tscn" id="obj_tree"]
+[ext_resource type="PackedScene" path="res://objects/tree_mini.tscn" id="obj_tree_mini"]
+
+[node name="Main" type="Node2D"]
+
+[node name="Background" type="Node2D" parent="."]
+z_index = 0
+
+[node name="Player" type="Node2D" parent="."]
+z_index = 1
+
+[node name="Instances_1" type="Node2D" parent="."]
+z_index = 2
+
+[node name="building" type="Node2D" parent="."]
+z_index = 3
+
+[node name="Instances_2" type="Node2D" parent="."]
+z_index = 4
+
+[node name="monster" type="Node2D" parent="."]
+z_index = 5
+
+[node name="bullet" type="Node2D" parent="."]
+z_index = 6
+
+[node name="Grass" type="Sprite2D" parent="Background"]
+texture_repeat = 2
+texture = ExtResource("grass")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 4800, 2700)
+
+[node name="Boulder" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(2112, 2432)
+
+[node name="Boulder2" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(1856, 2336)
+
+[node name="Boulder3" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(1984, 2144)
+
+[node name="Boulder4" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(1888, 1888)
+
+[node name="Boulder5" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(544, 1504)
+
+[node name="Boulder6" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(512, 1024)
+
+[node name="Boulder7" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(960, 736)
+
+[node name="Boulder8" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(1088, 384)
+
+[node name="Boulder9" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(128, 832)
+
+[node name="Boulder10" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(480, 640)
+
+[node name="Boulder11" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(128, 544)
+
+[node name="Boulder12" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(800, 544)
+
+[node name="Boulder13" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(256, 160)
+
+[node name="Boulder14" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(128, 384)
+
+[node name="Boulder15" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(672, 256)
+
+[node name="Boulder16" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(864, 352)
+
+[node name="Boulder17" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(928, 128)
+
+[node name="Boulder18" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(1120, 320)
+
+[node name="Boulder19" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(1056, 576)
+
+[node name="Boulder20" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(1184, 1792)
+
+[node name="Boulder21" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(736, 1824)
+
+[node name="Boulder22" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(192, 1664)
+
+[node name="Boulder23" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(1408, 1216)
+
+[node name="Boulder24" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(1408, 736)
+
+[node name="Boulder25" parent="bullet" instance=ExtResource("obj_boulder")]
+position = Vector2(800, 992)
+
+[node name="Spawner" parent="monster" instance=ExtResource("obj_spawner")]
+position = Vector2(4864, 2528)
+
+[node name="Control" type="Node2D" parent="Instances_2"]
+script = ExtResource("control")
+position = Vector2(2144, -224)
+
+[node name="BerryBush" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(384, 256)
+
+[node name="BerryBush2" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(704, 384)
+
+[node name="BerryBush3" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(2400, 960)
+
+[node name="BerryBush4" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(2720, 1952)
+
+[node name="BerryBush5" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(1376, 2048)
+
+[node name="BerryBush6" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(1792, 1056)
+
+[node name="BerryBush7" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(768, 1312)
+
+[node name="BerryBush8" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(1664, 832)
+
+[node name="BerryBush9" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(3040, 1376)
+
+[node name="BerryBush10" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(2848, 608)
+
+[node name="BerryBush11" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(3648, 736)
+
+[node name="BerryBush12" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(1792, 480)
+
+[node name="BerryBush13" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(1504, 288)
+
+[node name="BerryBush14" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(1152, 768)
+
+[node name="BerryBush15" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(288, 2080)
+
+[node name="BerryBush16" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(608, 2368)
+
+[node name="BerryBush17" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(384, 2272)
+
+[node name="BerryBush18" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(352, 1824)
+
+[node name="BerryBush19" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(640, 1792)
+
+[node name="BerryBush20" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(480, 2144)
+
+[node name="BerryBush21" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(896, 2272)
+
+[node name="BerryBush22" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(800, 1984)
+
+[node name="BerryBush23" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(512, 1952)
+
+[node name="BerryBush24" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(800, 2208)
+
+[node name="BerryBush25" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(3104, 2496)
+
+[node name="BerryBush26" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(3520, 1888)
+
+[node name="BerryBush27" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(3104, 928)
+
+[node name="BerryBush28" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(4096, 1408)
+
+[node name="BerryBush29" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(4288, 800)
+
+[node name="BerryBush30" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(3840, 384)
+
+[node name="BerryBush31" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(1984, 192)
+
+[node name="BerryBush32" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(4320, 384)
+
+[node name="BerryBush33" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(3200, 160)
+
+[node name="BerryBush34" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(4416, 2240)
+
+[node name="BerryBush35" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(3712, 2368)
+
+[node name="BerryBush36" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(4288, 1728)
+
+[node name="BerryBush37" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(2496, 1344)
+
+[node name="BerryBush38" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(3648, 1152)
+
+[node name="BerryBush39" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(384, 928)
+
+[node name="BerryBush40" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(288, 416)
+
+[node name="BerryBush41" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(640, 160)
+
+[node name="BerryBush42" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(192, 96)
+
+[node name="BerryBush43" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(1792, 2496)
+
+[node name="BerryBush44" parent="Instances_1" instance=ExtResource("obj_berry_bush")]
+position = Vector2(1728, 1792)
+
+[node name="Tree" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3040, 1728)
+
+[node name="Tree2" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3648, 1600)
+
+[node name="Tree3" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2880, 1088)
+
+[node name="Tree4" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2240, 1120)
+
+[node name="Tree5" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2272, 608)
+
+[node name="Tree6" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(1344, 960)
+
+[node name="Tree7" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(1312, 576)
+
+[node name="Tree8" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(704, 768)
+
+[node name="Tree9" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(448, 416)
+
+[node name="Tree10" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(64, 192)
+
+[node name="Tree11" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(384, 1376)
+
+[node name="Tree12" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(1280, 1664)
+
+[node name="Tree13" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(1856, 2208)
+
+[node name="Tree14" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(1312, 2336)
+
+[node name="Tree15" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2368, 2464)
+
+[node name="Tree16" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2272, 1760)
+
+[node name="Tree17" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(1664, 1408)
+
+[node name="Tree18" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(1888, 672)
+
+[node name="Tree19" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3200, 512)
+
+[node name="Tree20" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2656, 0)
+
+[node name="Tree21" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3488, 160)
+
+[node name="Tree22" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4096, 384)
+
+[node name="Tree23" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4000, 928)
+
+[node name="Tree24" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4384, 1216)
+
+[node name="Tree25" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4064, 2016)
+
+[node name="Tree26" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3328, 2112)
+
+[node name="Tree27" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3296, 2560)
+
+[node name="Tree28" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4128, 2528)
+
+[node name="Tree29" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3328, 832)
+
+[node name="Tree30" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(1184, 160)
+
+[node name="Tree31" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2048, 384)
+
+[node name="Tree32" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(256, 1088)
+
+[node name="Tree33" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(960, 1536)
+
+[node name="Tree34" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(288, 2464)
+
+[node name="Tree35" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2592, 1536)
+
+[node name="Tree36" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3968, 1344)
+
+[node name="Tree37" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4608, 96)
+
+[node name="Tree38" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4768, 352)
+
+[node name="Tree39" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4576, 480)
+
+[node name="Tree40" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4672, 576)
+
+[node name="Tree41" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4608, 832)
+
+[node name="Tree42" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4736, 864)
+
+[node name="Tree43" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4640, 1056)
+
+[node name="Tree44" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4736, 1184)
+
+[node name="Tree45" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4576, 1280)
+
+[node name="Tree46" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4768, 1376)
+
+[node name="Tree47" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4640, 1536)
+
+[node name="Tree48" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4736, 1632)
+
+[node name="Tree49" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4608, 1792)
+
+[node name="Tree50" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4704, 1856)
+
+[node name="Tree51" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4576, 1984)
+
+[node name="Tree52" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4672, 2048)
+
+[node name="Tree53" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4512, 2176)
+
+[node name="Tree54" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4608, 2208)
+
+[node name="Tree55" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4640, 2368)
+
+[node name="Tree56" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4640, 2464)
+
+[node name="Tree57" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4704, 2272)
+
+[node name="Tree58" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4736, 2336)
+
+[node name="Tree59" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4704, 2464)
+
+[node name="Tree60" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4608, 2592)
+
+[node name="Tree61" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4480, 2560)
+
+[node name="Tree62" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4512, 2336)
+
+[node name="Tree63" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4704, 2208)
+
+[node name="Tree64" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4480, 1920)
+
+[node name="Tree65" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4512, 1600)
+
+[node name="Tree66" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4384, 1504)
+
+[node name="Tree67" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4640, 1376)
+
+[node name="Tree68" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4448, 992)
+
+[node name="Tree69" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4544, 640)
+
+[node name="Tree70" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4352, 256)
+
+[node name="Tree71" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4480, 224)
+
+[node name="Tree72" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4352, 64)
+
+[node name="Tree73" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4064, 128)
+
+[node name="Tree74" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4672, 352)
+
+[node name="Tree75" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4192, 1152)
+
+[node name="Tree76" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4096, 736)
+
+[node name="Tree77" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3872, 1184)
+
+[node name="Tree78" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4224, 1728)
+
+[node name="Tree79" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4256, 1984)
+
+[node name="Tree80" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4192, 1440)
+
+[node name="Tree81" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3904, 1696)
+
+[node name="Tree82" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4416, 1728)
+
+[node name="Tree83" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4320, 480)
+
+[node name="Tree84" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4448, 672)
+
+[node name="Tree85" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3840, 576)
+
+[node name="Tree86" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3808, 64)
+
+[node name="Tree87" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3968, 288)
+
+[node name="Tree88" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4224, 160)
+
+[node name="Tree89" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4000, -32)
+
+[node name="Tree90" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4480, -32)
+
+[node name="Tree91" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(4160, 2240)
+
+[node name="Tree92" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3744, 2528)
+
+[node name="Tree93" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3872, 2112)
+
+[node name="Tree94" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3616, 864)
+
+[node name="Tree95" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3296, 1056)
+
+[node name="Tree96" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3712, 1312)
+
+[node name="Tree97" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(3424, 352)
+
+[node name="Tree98" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2880, 256)
+
+[node name="Tree99" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2816, 2144)
+
+[node name="Tree100" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(2688, 2464)
+
+[node name="Tree101" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(864, 2496)
+
+[node name="Tree102" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(96, 2144)
+
+[node name="Tree103" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(32, 2432)
+
+[node name="Tree104" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(576, 2560)
+
+[node name="Tree105" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(1216, 2464)
+
+[node name="Tree106" parent="Instances_1" instance=ExtResource("obj_tree")]
+position = Vector2(928, 2560)
+
+[node name="BerryBushPoison" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(2176, 1536)
+
+[node name="BerryBushPoison2" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(4160, 2112)
+
+[node name="BerryBushPoison3" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(4064, 1696)
+
+[node name="BerryBushPoison4" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(4576, 1536)
+
+[node name="BerryBushPoison5" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(4000, 1152)
+
+[node name="BerryBushPoison6" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(4512, 864)
+
+[node name="BerryBushPoison7" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(4000, 544)
+
+[node name="BerryBushPoison8" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(4416, 448)
+
+[node name="BerryBushPoison9" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(4160, 320)
+
+[node name="BerryBushPoison10" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(4224, 64)
+
+[node name="BerryBushPoison11" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(3136, 2240)
+
+[node name="BerryBushPoison12" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(640, 2080)
+
+[node name="BerryBushPoison13" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(160, 1440)
+
+[node name="BerryBushPoison14" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(1056, 960)
+
+[node name="BerryBushPoison15" parent="Instances_1" instance=ExtResource("obj_berry_bush_poison")]
+position = Vector2(480, 96)
+
+[node name="Mushroom" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(3360, 1344)
+
+[node name="Mushroom2" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(3744, 1504)
+
+[node name="Mushroom3" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(4288, 2240)
+
+[node name="Mushroom4" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(3840, 2272)
+
+[node name="Mushroom5" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(4320, 1664)
+
+[node name="Mushroom6" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(4160, 1312)
+
+[node name="Mushroom7" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(4480, 1152)
+
+[node name="Mushroom8" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(4128, 1056)
+
+[node name="Mushroom9" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(4320, 928)
+
+[node name="Mushroom10" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(4064, 896)
+
+[node name="Mushroom11" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(4704, 1056)
+
+[node name="Mushroom12" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(4416, 2368)
+
+[node name="Mushroom13" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(3840, 2592)
+
+[node name="Mushroom14" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(1600, 1952)
+
+[node name="Mushroom15" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(2144, 928)
+
+[node name="Mushroom16" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(512, 1088)
+
+[node name="Mushroom17" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(3072, 384)
+
+[node name="Mushroom18" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(1504, 96)
+
+[node name="Mushroom19" parent="Instances_1" instance=ExtResource("obj_mushroom")]
+position = Vector2(1024, 2368)
+
+[node name="MushroomPoison" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4128, 1888)
+
+[node name="MushroomPoison2" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4512, 1856)
+
+[node name="MushroomPoison3" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4160, 1600)
+
+[node name="MushroomPoison4" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4544, 1216)
+
+[node name="MushroomPoison5" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4096, 1152)
+
+[node name="MushroomPoison6" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4640, 768)
+
+[node name="MushroomPoison7" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4288, 736)
+
+[node name="MushroomPoison8" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4064, 928)
+
+[node name="MushroomPoison9" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4288, 2272)
+
+[node name="MushroomPoison10" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4448, 2464)
+
+[node name="MushroomPoison11" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(3904, 2560)
+
+[node name="MushroomPoison12" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(3776, 2048)
+
+[node name="MushroomPoison13" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4288, 640)
+
+[node name="MushroomPoison14" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(4544, 416)
+
+[node name="MushroomPoison15" parent="Instances_1" instance=ExtResource("obj_mushroom_poison")]
+position = Vector2(3904, 256)
+
+[node name="Boulder26" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(2112, 1984)
+
+[node name="Boulder27" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(2464, 2080)
+
+[node name="Boulder28" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(2080, 2304)
+
+[node name="Boulder29" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(1376, 1376)
+
+[node name="Boulder30" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(3200, 1280)
+
+[node name="Boulder31" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(1472, 448)
+
+[node name="Boulder32" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(4288, 1024)
+
+[node name="Boulder33" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(4128, 1856)
+
+[node name="Boulder34" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(1088, 2048)
+
+[node name="Boulder35" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(1728, 2016)
+
+[node name="Boulder36" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(2304, 2144)
+
+[node name="Boulder37" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(2080, 2624)
+
+[node name="Boulder38" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(1504, 2272)
+
+[node name="Boulder39" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(2560, 2272)
+
+[node name="Boulder40" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(2528, 2592)
+
+[node name="Boulder41" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(1024, 1216)
+
+[node name="Boulder42" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(512, 448)
+
+[node name="Boulder43" parent="Instances_1" instance=ExtResource("obj_boulder")]
+position = Vector2(2272, 256)
+
+[node name="Builder" parent="Instances_1" instance=ExtResource("obj_builder")]
+position = Vector2(2880, 768)
+
+[node name="TreeMini" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(2304, 768)
+
+[node name="TreeMini2" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(2688, 544)
+
+[node name="TreeMini3" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(1568, 1056)
+
+[node name="TreeMini4" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(1536, 544)
+
+[node name="TreeMini5" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(1696, 160)
+
+[node name="TreeMini6" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(1952, 1504)
+
+[node name="TreeMini7" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(1568, 1632)
+
+[node name="TreeMini8" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(2400, 1600)
+
+[node name="TreeMini9" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(2848, 1440)
+
+[node name="TreeMini10" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3456, 1184)
+
+[node name="TreeMini11" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3840, 1056)
+
+[node name="TreeMini12" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4480, 1056)
+
+[node name="TreeMini13" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4288, 1120)
+
+[node name="TreeMini14" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4224, 736)
+
+[node name="TreeMini15" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4608, 704)
+
+[node name="TreeMini16" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4224, 448)
+
+[node name="TreeMini17" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3936, 448)
+
+[node name="TreeMini18" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3840, 224)
+
+[node name="TreeMini19" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4576, 224)
+
+[node name="TreeMini20" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4480, 1504)
+
+[node name="TreeMini21" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4224, 1536)
+
+[node name="TreeMini22" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4256, 2112)
+
+[node name="TreeMini23" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3680, 2240)
+
+[node name="TreeMini24" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3968, 2112)
+
+[node name="TreeMini25" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3584, 1952)
+
+[node name="TreeMini26" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3808, 1696)
+
+[node name="TreeMini27" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4256, 2528)
+
+[node name="TreeMini28" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3968, 2624)
+
+[node name="TreeMini29" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3456, 2592)
+
+[node name="TreeMini30" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4704, 2560)
+
+[node name="TreeMini31" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(4576, 1664)
+
+[node name="TreeMini32" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(2944, 1984)
+
+[node name="TreeMini33" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(2880, 2400)
+
+[node name="TreeMini34" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(2528, 1120)
+
+[node name="TreeMini35" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(2016, 1216)
+
+[node name="TreeMini36" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(1440, 1856)
+
+[node name="TreeMini37" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(1088, 2240)
+
+[node name="TreeMini38" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(576, 2208)
+
+[node name="TreeMini39" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(192, 1824)
+
+[node name="TreeMini40" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(928, 1792)
+
+[node name="TreeMini41" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(672, 1088)
+
+[node name="TreeMini42" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(576, 576)
+
+[node name="TreeMini43" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(160, 256)
+
+[node name="TreeMini44" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(1024, 160)
+
+[node name="TreeMini45" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(3360, 640)
+
+[node name="TreeMini46" parent="Instances_1" instance=ExtResource("obj_tree_mini")]
+position = Vector2(2656, 160)
+
+[node name="Plane" parent="Instances_1" instance=ExtResource("obj_plane")]
+position = Vector2(2528, 416)
+
+[node name="Player" parent="Player" instance=ExtResource("obj_player")]
+position = Vector2(2528, 672)
+
+[node name="Camera" type="Camera2D" parent="Player/Player"]
+zoom = Vector2(1.51778, 1.28)
+limit_left = 0
+limit_top = 0
+limit_right = 4800
+limit_bottom = 2700
+
+[node name="Tree107" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4704, 32)
+
+[node name="Tree108" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4128, 576)
+
+[node name="Tree109" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3616, 416)
+
+[node name="Tree110" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3616, 32)
+
+[node name="Tree111" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3776, 928)
+
+[node name="Tree112" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4192, 928)
+
+[node name="Tree113" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3936, 768)
+
+[node name="Tree114" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3840, 1536)
+
+[node name="Tree115" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3968, 1568)
+
+[node name="Tree116" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3744, 1888)
+
+[node name="Tree117" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3968, 2432)
+
+[node name="Tree118" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4320, 2368)
+
+[node name="Tree119" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4320, 1856)
+
+[node name="Tree120" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4480, 1344)
+
+[node name="Tree121" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4288, 1312)
+
+[node name="Tree122" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4384, 864)
+
+[node name="Tree123" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3616, 2112)
+
+[node name="Tree124" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3488, 2368)
+
+[node name="Tree125" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3296, 1600)
+
+[node name="Tree126" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4384, 2048)
+
+[node name="Tree127" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4000, 2272)
+
+[node name="Tree128" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4000, 1824)
+
+[node name="Tree129" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3904, 1920)
+
+[node name="Tree130" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3808, 2368)
+
+[node name="Tree131" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3584, 2528)
+
+[node name="Tree132" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3296, 2336)
+
+[node name="Tree133" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3424, 2112)
+
+[node name="Tree134" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(4192, 2400)
+
+[node name="Tree135" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3424, 1920)
+
+[node name="Tree136" parent="Player" instance=ExtResource("obj_tree")]
+position = Vector2(3648, 1792)
+
+[node name="GUI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="GUI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("hud")

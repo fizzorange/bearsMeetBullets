@@ -1,0 +1,13 @@
+# Godot 4 cache / generated files
+.godot/
+/android/
+
+# Export output
+/build/
+/export/
+*.translation
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.tmp
