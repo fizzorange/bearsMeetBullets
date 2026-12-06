@@ -35,12 +35,12 @@ const SPRITES: Array[String] = ["spr_bear", "spr_bear2"]
 const BIG_CHANCE := 100
 const MAX_SPEED := 3.0
 ## Crowding (see _move_bears): a smooth "how crowded is it here" field on a
-## grid of PRESS_CELL px. 1.0 is about one bear per cell, shoulder to
-## shoulder. Bears are pushed down its slope (PRESS) and stop pressing
+## grid of PRESS_CELL px (smaller than a bear, so they only push once they
+## really overlap). 1.0 is about one bear per cell, tightly packed. Bears are pushed down its slope (PRESS) and stop pressing
 ## forward once it's fuller than COMFORT ahead of them; fast bears press on
 ## harder, so they shove through slow ones.
-const PRESS_CELL := 40.0
-const PRESS := 2.2
+const PRESS_CELL := 26.0
+const PRESS := 1.5
 const COMFORT := 1.0
 const JOSTLE := 0.3
 ## Bears spawn this far east of a random player, spread up and down.
@@ -50,8 +50,10 @@ const CONTACT_DAMAGE := 39.0
 const BURN_DAMAGE := 0.5
 const BULLET_DAMAGE := 0.5
 const BULLET_SPEED := 4.0
-## Bullets fly this far past the bear they were aimed at before vanishing.
+## Bullets fly this far past the bear they were aimed at, then their life
+## is multiplied by BULLET_LIFE_SCALE, before vanishing.
 const BULLET_OVERSHOOT := 64.0
+const BULLET_LIFE_SCALE := 2.0
 const FIRE_INTERVAL := 10
 ## Safety valve for the exponential spawning.
 const MAX_BEARS := 5000
@@ -351,7 +353,7 @@ func _fire_turrets() -> void:
 			continue
 		var target := bear_pos[int(scan.y)]
 		var dir := (target - turret.position).normalized()
-		var life := ceili((turret.position.distance_to(target) + BULLET_OVERSHOOT) / BULLET_SPEED)
+		var life := ceili((turret.position.distance_to(target) + BULLET_OVERSHOOT) * BULLET_LIFE_SCALE / BULLET_SPEED)
 		_add_bullet(turret.position, dir * BULLET_SPEED, life, count)
 		turret.face(dir.x)
 		_ev_shot_turret.append(turret.net_id)
