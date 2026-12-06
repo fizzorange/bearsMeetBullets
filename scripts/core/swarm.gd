@@ -5,8 +5,8 @@ extends Node
 ##
 ## Server (or offline), every tick:
 ## 0. new bears arrive at the current bears-per-second rate;
-## 1. bears walk straight at the nearest player, never stepping into a spot
-##    another bear is in, so they form a crowd instead of a single stack;
+## 1. bears walk at the nearest player, pushing against each other so they
+##    form a jostling crowd instead of a single stack;
 ## 2. a spatial grid of bears is built so collision checks only look at
 ##    nearby bears;
 ## 3. bullets fly and hit the first bear they overlap;
@@ -34,10 +34,18 @@ const HPS: Array[float] = [10.0, 50.0]
 const SPRITES: Array[String] = ["spr_bear", "spr_bear2"]
 const BIG_CHANCE := 100
 const MAX_SPEED := 3.0
-## One bear per cell of this size (see _move_bears).
-const OCC_CELL := Vector2(40, 28)
-const OCC_W := 120  # 4800 / 40
-const OCC_H := 97  # ceil(2700 / 28)
+## Crowding (see _move_bears): a smooth "how crowded is it here" field on a
+## grid of PRESS_CELL px. 1.0 is about one bear per cell, shoulder to
+## shoulder. Bears are pushed down its slope (PRESS) and stop pressing
+## forward once it's fuller than COMFORT ahead of them; fast bears press on
+## harder, so they shove through slow ones.
+const PRESS_CELL := 40.0
+const PRESS := 2.2
+const COMFORT := 1.0
+const JOSTLE := 0.3
+## Bears spawn this far east of a random player, spread up and down.
+const SPAWN_DISTANCE := Vector2(1100, 1500)
+const SPAWN_SPREAD := 800.0
 const CONTACT_DAMAGE := 39.0
 const BURN_DAMAGE := 0.5
 const BULLET_DAMAGE := 0.5
@@ -70,8 +78,6 @@ var _spawn_progress := 0.0
 const BEAR_SPRITE := "spr_bear"  # collision box for every kind
 const BULLET_SPRITE := "spr_bullet"
 const CELL := 128
-const GRID_W := 38  # ceil(4800 / 128)
-const GRID_H := 22  # ceil(2700 / 128)
 const ROOM_MARGIN := 64.0
 
 ## Server: positions of bears near a client are sent every 4 ticks; the rest
@@ -107,9 +113,13 @@ var _bullet_power := PackedFloat32Array()
 # Spatial grid: bear indices sorted by cell; _cell_start[c].._cell_start[c+1].
 var _cell_start := PackedInt32Array()
 var _cell_items := PackedInt32Array()
-# How many bears are in each occupancy cell, and each bear's cell.
-var _occupied := PackedInt32Array()
-var _bear_cell := PackedInt32Array()
+# Spatial grid size (cells of CELL px covering the world).
+var GRID_W := 1
+var GRID_H := 1
+# Crowding field: grid points PRESS_CELL apart, (_press_w x _press_h).
+var _press_w := 1
+var _press_h := 1
+var _density := PackedFloat32Array()
 
 # Server: this tick's changes for clients.
 var _ev_spawn_ids := PackedInt32Array()
@@ -132,8 +142,12 @@ func _ready() -> void:
 	process_physics_priority = 10
 	_bear_mask = GameSprite.info(BEAR_SPRITE).mask
 	_bullet_mask = GameSprite.info(BULLET_SPRITE).mask
+	GRID_W = ceili(Game.ROOM_SIZE.x / CELL)
+	GRID_H = ceili(Game.ROOM_SIZE.y / CELL)
 	_cell_start.resize(GRID_W * GRID_H + 1)
-	_occupied.resize(OCC_W * OCC_H)
+	_press_w = ceili(Game.ROOM_SIZE.x / PRESS_CELL) + 2
+	_press_h = ceili(Game.ROOM_SIZE.y / PRESS_CELL) + 2
+	_density.resize(_press_w * _press_h)
 	if not Net.dedicated:
 		var main := get_parent()
 		_bear_draw = _Drawer.new(self, true)
@@ -218,93 +232,90 @@ func _spawn_bears() -> void:
 	# (at huge rates this would otherwise loop millions of times a tick).
 	var room := MAX_BEARS - bear_ids.size()
 	for i in mini(int(minf(due, room)), room):
-		spawn_bear(Vector2(Game.ROOM_SIZE.x, randf_range(0.0, Game.ROOM_SIZE.y)))
+		spawn_bear(_spawn_point())
 
 
-## Bears walk straight at the nearest player. The map is split into
-## bear-sized cells and a bear can't step into a cell another bear is in, so
-## they bunch up into a crowd instead of stacking; a blocked bear tries
-## sliding along just one axis, otherwise it waits a tick.
+## Somewhere off screen to the east of a random player.
+func _spawn_point() -> Vector2:
+	var p: Player = Game.players.pick_random() if not Game.players.is_empty() else null
+	var from := p.position if p else Game.PLAYER_SPAWN
+	var at := from + Vector2(randf_range(SPAWN_DISTANCE.x, SPAWN_DISTANCE.y), randf_range(-SPAWN_SPREAD, SPAWN_SPREAD))
+	return at.clamp(Vector2.ZERO, Game.ROOM_SIZE)
+
+
+## Bears walk at the nearest player and push against each other. Each bear
+## adds itself to the crowding field (spread over the 4 nearest grid points),
+## then gets pushed toward emptier ground by the field's slope (minus its
+## own share), presses forward only while it's not too packed ahead, and
+## jostles a little.
 func _move_bears() -> void:
 	var targets := PackedVector2Array()
 	for p in Game.players:
 		if not p.destroyed:
 			targets.append(p.position)
-	if targets.is_empty():
-		return
 	var n := bear_pos.size()
+	if targets.is_empty() or n == 0:
+		return
 	var speeds := PackedFloat32Array(SPEEDS)
-	_occupied.fill(0)
-	_bear_cell.resize(n)
+	var pw := _press_w
+	var inv := 1.0 / PRESS_CELL
+	var max_x := float(pw - 1) - 0.001
+	var max_y := float(_press_h - 1) - 0.001
+	var density := _density
+	density.fill(0.0)
+	# Shift the grid randomly each tick: a fixed grid has resting spots at
+	# its points, which lines the crowd up in rows.
+	var shift := Vector2(randf(), randf())
 	for i in n:
-		var c := _occ_cell(bear_pos[i])
-		_bear_cell[i] = c
-		_occupied[c] += 1
+		var fx := clampf(bear_pos[i].x * inv + shift.x, 0.0, max_x)
+		var fy := clampf(bear_pos[i].y * inv + shift.y, 0.0, max_y)
+		var ix := int(fx)
+		var iy := int(fy)
+		var tx := fx - ix
+		var ty := fy - iy
+		var k := iy * pw + ix
+		density[k] += (1.0 - tx) * (1.0 - ty)
+		density[k + 1] += tx * (1.0 - ty)
+		density[k + pw] += (1.0 - tx) * ty
+		density[k + pw + 1] += tx * ty
 	var single := targets.size() == 1
 	for i in n:
 		var pos := bear_pos[i]
 		var best := targets[0]
 		if not single:
 			var best_d := pos.distance_squared_to(best)
-			for k in range(1, targets.size()):
-				var d := pos.distance_squared_to(targets[k])
+			for t in range(1, targets.size()):
+				var d := pos.distance_squared_to(targets[t])
 				if d < best_d:
 					best_d = d
-					best = targets[k]
+					best = targets[t]
 		var speed := speeds[bear_kind[i]]
-		var step := (best - pos).normalized() * speed
-		var old_cell := _bear_cell[i]
-		if _occupied[old_cell] > 1:
-			# Sharing a spot (e.g. spawned on top of each other): step out
-			# toward a free neighbouring spot, preferring the way we're going.
-			var free := _free_neighbour(old_cell, step)
-			if free >= 0:
-				var center := Vector2((free % OCC_W + 0.5) * OCC_CELL.x, (free / OCC_W + 0.5) * OCC_CELL.y)
-				var to := pos + (center - pos).normalized() * maxf(speed, 2.0)
-				var c := _occ_cell(to)
-				if c != old_cell:
-					_occupied[old_cell] -= 1
-					_occupied[c] += 1
-				bear_pos[i] = to
-				continue
-		for attempt in 3:
-			var to := pos + (step if attempt == 0 else Vector2(step.x, 0) if attempt == 1 else Vector2(0, step.y))
-			var c := _occ_cell(to)
-			if c == old_cell:
-				bear_pos[i] = to
-				break
-			if _occupied[c] == 0:
-				_occupied[old_cell] -= 1
-				_occupied[c] += 1
-				bear_pos[i] = to
-				break
-
-
-## A free cell next to `cell`, trying the one in direction `dir` first.
-func _free_neighbour(cell: int, dir: Vector2) -> int:
-	var cx := cell % OCC_W
-	var cy := cell / OCC_W
-	var start := posmod(roundi(dir.angle() / (PI / 4.0)), 8) if dir != Vector2.ZERO else 0
-	for k in 8:
-		var o: Vector2i = _NEIGHBOURS[(start + (k + 1) / 2 * (1 if k % 2 == 1 else -1) + 8) % 8]
-		var nx := cx + o.x
-		var ny := cy + o.y
-		if nx < 0 or ny < 0 or nx >= OCC_W or ny >= OCC_H:
-			continue
-		var c := ny * OCC_W + nx
-		if _occupied[c] == 0:
-			return c
-	return -1
-
-
-const _NEIGHBOURS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1),
-	Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
-
-
-static func _occ_cell(pos: Vector2) -> int:
-	var cx := clampi(floori(pos.x / OCC_CELL.x), 0, OCC_W - 1)
-	var cy := clampi(floori(pos.y / OCC_CELL.y), 0, OCC_H - 1)
-	return cy * OCC_W + cx
+		var to_target := best - pos
+		var dir := to_target.normalized()
+		var fx := clampf(pos.x * inv + shift.x, 0.0, max_x)
+		var fy := clampf(pos.y * inv + shift.y, 0.0, max_y)
+		var ix := int(fx)
+		var iy := int(fy)
+		var tx := fx - ix
+		var ty := fy - iy
+		var k := iy * pw + ix
+		# The field's slope here, without this bear's own share.
+		var a := density[k] - (1.0 - tx) * (1.0 - ty)
+		var b := density[k + 1] - tx * (1.0 - ty)
+		var c := density[k + pw] - (1.0 - tx) * ty
+		var e := density[k + pw + 1] - tx * ty
+		var slope := Vector2((b - a) * (1.0 - ty) + (e - c) * ty, (c - a) * (1.0 - tx) + (e - b) * tx)
+		# How packed it is half a cell ahead (others only, roughly).
+		var ax := clampi(int(fx + dir.x * 0.5 + 0.5), 0, pw - 1)
+		var ay := clampi(int(fy + dir.y * 0.5 + 0.5), 0, _press_h - 1)
+		var ahead := density[ay * pw + ax] - 0.25
+		var drive := clampf(1.0 - (ahead - COMFORT) / speed, 0.0, 1.0)
+		var v := dir * speed * drive - slope * PRESS
+		v += Vector2(randf() - 0.5, randf() - 0.5) * JOSTLE
+		# Don't overshoot the player, and never move faster than 1.5x speed.
+		if to_target.length_squared() < 16.0:
+			v = v.limit_length(to_target.length())
+		bear_pos[i] = (pos + v.limit_length(speed * 1.5 + 0.5)).clamp(Vector2.ZERO, Game.ROOM_SIZE)
 
 
 func _burn_and_maul() -> void:
@@ -443,9 +454,9 @@ func _send_updates() -> void:
 			if (d.x > NEAR_HALF_EXTENTS.x or d.y > NEAR_HALF_EXTENTS.y) and bear_ids[i] % FAR_EVERY != phase:
 				continue
 			ids.append(bear_ids[i])
-			# Quarter-pixel fixed point.
-			packed.encode_s16(at, clampi(roundi(pos.x * 4.0), -32768, 32767))
-			packed.encode_s16(at + 2, clampi(roundi(pos.y * 4.0), -32768, 32767))
+			# Half-pixel fixed point (the world is up to 32767 px).
+			packed.encode_u16(at, clampi(roundi(pos.x * 2.0), 0, 65535))
+			packed.encode_u16(at + 2, clampi(roundi(pos.y * 2.0), 0, 65535))
 			at += 4
 		if ids.is_empty():
 			continue
@@ -502,7 +513,7 @@ func _rx_positions(tick: int, ids: PackedInt32Array, packed: PackedByteArray) ->
 		var i: int = _bear_index.get(ids[k], -1)
 		if i < 0 or tick <= _bear_sample_tick[i]:
 			continue
-		var pos := Vector2(packed.decode_s16(k * 4), packed.decode_s16(k * 4 + 2)) / 4.0
+		var pos := Vector2(packed.decode_u16(k * 4), packed.decode_u16(k * 4 + 2)) / 2.0
 		var dt := tick - _bear_sample_tick[i]
 		if dt <= MAX_EXTRAPOLATION:
 			_bear_vel[i] = ((pos - _bear_sample[i]) / dt).limit_length(MAX_SPEED)
@@ -613,7 +624,7 @@ func _build_grid() -> void:
 		cursor[c] += 1
 
 
-static func _cell_of(pos: Vector2) -> int:
+func _cell_of(pos: Vector2) -> int:
 	var cx := clampi(int(pos.x) / CELL, 0, GRID_W - 1)
 	var cy := clampi(int(pos.y) / CELL, 0, GRID_H - 1)
 	return cy * GRID_W + cx

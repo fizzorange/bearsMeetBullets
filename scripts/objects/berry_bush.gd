@@ -17,21 +17,20 @@ func _create() -> void:
 	collision_layer = Collision.ITEM
 
 
+func _sleeps() -> bool:
+	return true
+
+
 func _alarm(_index: int) -> void:
 	has_berries = true
-
-
-func _step() -> void:
-	if has_berries:
-		sprite_index = full_sprite
-	else:
-		sprite_index = SPR_EMPTY
-		if alarms[0] < 0:
-			alarms[0] = REGROW_TIME
+	sprite_index = full_sprite
 
 
 func touched_by_player(p: Player) -> void:
-	if has_berries:
-		p.hunger += hunger_gain
-		p.hp += hp_gain
+	if not has_berries:
+		return
+	p.hunger += hunger_gain
+	p.hp += hp_gain
 	has_berries = false
+	sprite_index = SPR_EMPTY
+	start_alarm(0, REGROW_TIME)

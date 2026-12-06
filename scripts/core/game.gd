@@ -2,8 +2,9 @@ extends Node
 ## Autoload "Game": references to the important objects of the running world
 ## and the helpers objects use to find and create each other.
 
-const ROOM_SIZE := Vector2(4800, 2700)
-const PLAYER_SPAWN := Vector2(2528, 672)
+## The generated world (see WorldGen): 4x as wide and tall as the original map.
+const ROOM_SIZE := Vector2(19200, 10800)
+const PLAYER_SPAWN := Vector2(9600, 5400)
 
 ## Draw layers in scenes/main.tscn that objects get created on at runtime.
 const LAYER_PLAYER := &"Player"
@@ -19,6 +20,10 @@ var control: GameControl
 var builder: Builder
 var sync: WorldSync
 var swarm: Swarm
+## The world's seed, and its generated layout (made by the host, sent to
+## everyone who joins; see WorldGen).
+var world_seed := 0
+var world_data := PackedByteArray()
 
 
 ## True when this machine runs the game logic (host, dedicated server, or

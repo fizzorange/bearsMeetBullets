@@ -62,8 +62,9 @@ func _ready() -> void:
 	if not Game.authority:
 		# Clients don't detect collisions; the server does all of that.
 		monitoring = false
-	# Objects that never change can skip the per-tick update entirely.
-	set_physics_process(not _is_static())
+	# Objects that never change can skip the per-tick update entirely, and
+	# sleepers only run while one of their alarms is counting down.
+	set_physics_process(not _is_static() and not _sleeps())
 
 
 func _physics_process(_delta: float) -> void:
@@ -87,6 +88,16 @@ func _physics_process(_delta: float) -> void:
 		_move()
 	_collide()
 	sprite.advance()
+	if _sleeps() and not alarms.any(func(a: int) -> bool: return a > 0):
+		set_physics_process(false)
+
+
+## Starts alarm `index` (if it isn't already running) and wakes a sleeper.
+func start_alarm(index: int, ticks: int) -> void:
+	if alarms[index] < 0:
+		alarms[index] = ticks
+	if Game.authority:
+		set_physics_process(true)
 
 
 func _move() -> void:
@@ -143,6 +154,12 @@ func _create() -> void:
 
 ## Return true for objects with no step logic, alarms, motion or animation.
 func _is_static() -> bool:
+	return false
+
+
+## Return true for objects that only need ticks while an alarm runs (set
+## alarms with start_alarm). Thousands of these cost nothing while idle.
+func _sleeps() -> bool:
 	return false
 
 

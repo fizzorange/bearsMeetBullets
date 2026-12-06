@@ -1,5 +1,5 @@
 extends Control
-## Main menu: Start (host a world), Join (connect to someone's server) and
+## Main menu: Start (host a new world, optionally from a seed), Join (connect to someone's server) and
 ## Settings (volume). Plays the menu theme while open.
 
 const PAPYRUS := preload("res://assets/fonts/font_die.fnt")
@@ -13,6 +13,8 @@ const BORDER_COLOR := Color(0.08, 0.05, 0.02, 1)
 @onready var _menu: VBoxContainer = $Menu
 @onready var _join_panel: PanelContainer = $JoinPanel
 @onready var _settings_panel: PanelContainer = $SettingsPanel
+@onready var _new_world_panel: PanelContainer = $NewWorldPanel
+@onready var _seed: LineEdit = $NewWorldPanel/Margin/VBox/Seed
 @onready var _address: LineEdit = $JoinPanel/Margin/VBox/Grid/Address
 @onready var _port: LineEdit = $JoinPanel/Margin/VBox/Grid/Port
 @onready var _status: Label = $JoinPanel/Margin/VBox/Status
@@ -34,7 +36,10 @@ func _ready() -> void:
 	title_font.base_font = PAPYRUS
 	title_font.spacing_space = 26
 	$Title.add_theme_font_override(&"font", title_font)
-	$Menu/Start.pressed.connect(_on_start)
+	$Menu/Start.pressed.connect(_show.bind(_new_world_panel))
+	$NewWorldPanel/Margin/VBox/Buttons/Create.pressed.connect(_on_start)
+	$NewWorldPanel/Margin/VBox/Buttons/Back.pressed.connect(_show.bind(_menu))
+	_seed.text_submitted.connect(func(_t: String) -> void: _on_start())
 	$Menu/Join.pressed.connect(_show.bind(_join_panel))
 	$Menu/Settings.pressed.connect(_show.bind(_settings_panel))
 	_connect.pressed.connect(_on_connect)
@@ -75,18 +80,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show(panel: Control) -> void:
-	for p: Control in [_menu, _join_panel, _settings_panel]:
+	for p: Control in [_menu, _join_panel, _settings_panel, _new_world_panel]:
 		p.visible = p == panel
 	if panel == _join_panel:
 		_status.text = ""
 		_refresh_lobbies()
 		_address.grab_focus()
+	elif panel == _new_world_panel:
+		_seed.grab_focus()
 	elif panel == _menu:
 		$Menu/Start.grab_focus()
 
 
 func _on_start() -> void:
-	Net.start_local_game()
+	Net.start_local_game(_seed.text)
 
 
 func _on_connect() -> void:

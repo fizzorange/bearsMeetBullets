@@ -97,6 +97,7 @@ func _draw_server_info() -> void:
 		lines.append("Hosting: join at %s  port %d" % [where, Net.port])
 	if Game.players.size() > 1:
 		lines.append("Players: %d" % Game.players.size())
+	lines.append("Seed: %d" % Game.world_seed)
 	var size := _font.fixed_size
 	var y := 10.0
 	for line in lines:

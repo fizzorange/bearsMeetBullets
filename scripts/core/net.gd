@@ -9,7 +9,11 @@ extends Node
 ##   host's address and port. You can also run a dedicated IP server with no
 ##   local player:  godot --headless --path . -- --server [--port=7777]
 ## For testing you can skip the menu with `-- --host` or `-- --join=ADDRESS:PORT`,
-## and force IP instead of Steam with `-- --no-steam`.
+## and force IP instead of Steam with `-- --no-steam`. `-- --seed=TEXT` picks
+## the world seed for --host and --server (otherwise it's random).
+##
+## Joining: once connected, the client waits for the host to send the world
+## (its seed and generated layout, see WorldGen), then loads the game.
 
 signal join_failed(reason: String)
 ## A join started outside the Join screen (e.g. a Steam invite was accepted).
@@ -34,17 +38,25 @@ var game_notice := ""
 
 
 var _steam_pending := ""  # "host" or "join" while waiting on Steam
+## Server: peers that connected before the world finished generating.
+var _waiting_for_world: Array[int] = []
+var _world_ready := false
 
 
 func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	multiplayer.peer_connected.connect(_on_peer_connected)
 	SteamNet.lobby_hosted.connect(_on_steam_lobby_hosted)
 	SteamNet.lobby_joined.connect(_on_steam_lobby_joined)
 	SteamNet.lobby_failed.connect(_on_steam_lobby_failed)
 	SteamNet.join_requested.connect(join_steam)
 	var args := OS.get_cmdline_user_args()
+	var seed_text := ""
+	for arg in args:
+		if arg.begins_with("--seed="):
+			seed_text = arg.trim_prefix("--seed=")
 	if "--server" in args:
 		dedicated = true
 		for arg in args:
@@ -54,10 +66,11 @@ func _ready() -> void:
 			push_error("Could not open a server on port %d." % port)
 			get_tree().quit(1)
 			return
-		print("Bears Meet Bullets server running on port %d." % port)
+		Game.world_seed = WorldGen.parse_seed(seed_text)
+		print("Bears Meet Bullets server running on port %d (seed %d)." % [port, Game.world_seed])
 		_start_game.call_deferred()
 	elif "--host" in args:
-		start_local_game.call_deferred()
+		start_local_game.call_deferred(seed_text)
 	else:
 		for arg in args:
 			if arg.begins_with("--join="):
@@ -89,11 +102,13 @@ func steam_enabled() -> bool:
 	return SteamNet.available and not "--no-steam" in OS.get_cmdline_user_args()
 
 
-## Start button: host a world others can join (through Steam when it's
-## running, otherwise by IP), or play offline if neither works.
-func start_local_game() -> void:
+## Start button: host a new world from `seed_text` (empty = random) that
+## others can join (through Steam when it's running, otherwise by IP), or
+## play offline if neither works.
+func start_local_game(seed_text: String = "") -> void:
 	game_notice = ""
 	_go_offline()
+	Game.world_seed = WorldGen.parse_seed(seed_text)
 	if steam_enabled():
 		_steam_pending = "host"
 		SteamNet.host_lobby()
@@ -159,17 +174,49 @@ func _go_offline() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	hosting = false
 	using_steam = false
+	_world_ready = false
+	_waiting_for_world.clear()
 	_steam_pending = ""
 	SteamNet.leave_lobby()
 
 
 func _start_game() -> void:
+	_world_ready = false
 	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+## Server: WorldGen finished; send the world to anyone waiting for it.
+func world_ready() -> void:
+	_world_ready = true
+	for peer in _waiting_for_world:
+		if peer in multiplayer.get_peers():
+			_send_world(peer)
+	_waiting_for_world.clear()
+
+
+func _on_peer_connected(peer: int) -> void:
+	if not multiplayer.is_server():
+		return
+	if _world_ready:
+		_send_world(peer)
+	else:
+		_waiting_for_world.append(peer)
+
+
+func _send_world(peer: int) -> void:
+	_receive_world.rpc_id(peer, Game.world_seed, Game.world_data)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_world(world_seed: int, data: PackedByteArray) -> void:
+	Game.world_seed = world_seed
+	Game.world_data = data
+	_start_game()
 
 
 func _on_connected() -> void:
 	game_notice = ""
-	_start_game()
+	# The game loads when the host sends the world (_receive_world).
 
 
 func _on_connection_failed() -> void:

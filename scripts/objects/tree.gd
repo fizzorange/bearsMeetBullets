@@ -12,13 +12,12 @@ func _create() -> void:
 	collision_layer = Collision.ITEM
 
 
+func _sleeps() -> bool:
+	return true
+
+
 func _alarm(_index: int) -> void:
 	sprite_index = SPR_FULL
-
-
-func _step() -> void:
-	if sprite_index == SPR_STUMP and alarms[0] < 0:
-		alarms[0] = REGROW_TIME
 
 
 func touched_by_player(p: Player) -> void:
@@ -27,3 +26,4 @@ func touched_by_player(p: Player) -> void:
 	if sprite_index == SPR_FULL:
 		p.wood += WOOD
 	sprite_index = SPR_STUMP
+	start_alarm(0, REGROW_TIME)

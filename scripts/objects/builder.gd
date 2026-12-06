@@ -12,8 +12,8 @@ const BLUEPRINTS: Array[Dictionary] = [
 	{sprite = "spr_shelter", scene = preload("res://objects/shelter.tscn"), wood = 5, rock = 0, metal = 0},
 	{sprite = "spr_furnace", scene = preload("res://objects/furnace.tscn"), wood = 0, rock = 5, metal = 0},
 	{sprite = "spr_pickaxe_wood", scene = preload("res://objects/pickaxe_wood.tscn"), wood = 5, rock = 0, metal = 0},
-	{sprite = "spr_pickaxe", scene = preload("res://objects/pickaxe.tscn"), wood = 5, rock = 5, metal = 0},
-	{sprite = "spr_axe", scene = preload("res://objects/axe.tscn"), wood = 5, rock = 5, metal = 0},
+	{sprite = "spr_pickaxe", scene = preload("res://objects/pickaxe.tscn"), wood = 5, rock = 0, metal = 5},
+	{sprite = "spr_axe", scene = preload("res://objects/axe.tscn"), wood = 5, rock = 0, metal = 5},
 	{sprite = "spr_turret", scene = preload("res://objects/turret.tscn"), wood = 0, rock = 0, metal = 5},
 ]
 const HOTKEYS: Array[StringName] = [&"build_1", &"build_2", &"build_3", &"build_4", &"build_5", &"build_6", &"build_7"]

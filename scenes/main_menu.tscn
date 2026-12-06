@@ -359,6 +359,61 @@ custom_minimum_size = Vector2(180, 54)
 layout_mode = 2
 text = "Back"
 
+[node name="NewWorldPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -300.0
+offset_right = 300.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="NewWorldPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="NewWorldPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="NewWorldPanel/Margin/VBox"]
+layout_mode = 2
+text = "New World"
+horizontal_alignment = 1
+
+[node name="SeedLabel" type="Label" parent="NewWorldPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Seed (leave empty for a random world)"
+
+[node name="Seed" type="LineEdit" parent="NewWorldPanel/Margin/VBox"]
+layout_mode = 2
+placeholder_text = "Random"
+
+[node name="Buttons" type="HBoxContainer" parent="NewWorldPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Create" type="Button" parent="NewWorldPanel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(180, 54)
+layout_mode = 2
+text = "Start"
+
+[node name="Back" type="Button" parent="NewWorldPanel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(180, 54)
+layout_mode = 2
+text = "Back"
+
 [node name="SettingsPanel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
