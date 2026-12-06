@@ -48,6 +48,9 @@ const BPS_PER_SECOND := 0.0005
 const ESCALATE_AFTER := 18000  # 5 minutes
 const DOUBLING_TIME := 7200  # 2 minutes
 const KILL_BPS := 0.002
+## Testing: runs the whole spawn schedule this many times faster (set to 1.0
+## for normal play).
+const SPAWN_TIME_SCALE := 10.0
 
 ## Current spawn rate (sent to clients for the HUD).
 var bps := 0.0
@@ -174,7 +177,7 @@ func _server_tick() -> void:
 
 
 func _spawn_bears() -> void:
-	var tick := Game.sync.tick if Game.sync else 0
+	var tick := int((Game.sync.tick if Game.sync else 0) * SPAWN_TIME_SCALE)
 	if tick < SPAWN_DELAY:
 		bps = 0.0
 		return
