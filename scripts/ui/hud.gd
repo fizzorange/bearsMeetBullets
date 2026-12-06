@@ -69,7 +69,9 @@ func _draw() -> void:
 	if is_instance_valid(Game.builder) and Game.builder.selected >= 0:
 		_text(110, 680, "E to Build, Tab to cancel")
 
-	_text(10, 10, str(control.kills))
+	_text(10, 10, "Kills: %d" % control.kills)
+	if Game.swarm:
+		_text(10, 10 + _font.fixed_size + 4, "Bears: %d" % Game.swarm.bear_count())
 	_draw_server_info()
 
 	if player.is_dead:

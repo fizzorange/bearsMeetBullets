@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/core/game_control.gd" id="control"]
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/core/world_sync.gd" id="world_sync"]
+[ext_resource type="Script" path="res://scripts/core/swarm.gd" id="swarm"]
 [ext_resource type="Script" path="res://scripts/ui/death_music.gd" id="death_music"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/death_theme.ogg" id="death_theme"]
 [ext_resource type="Texture2D" path="res://assets/sprites/spr_grass.png" id="grass"]
@@ -1026,6 +1027,9 @@ script = ExtResource("hud")
 stream = ExtResource("death_theme")
 bus = &"Music"
 script = ExtResource("death_music")
+
+[node name="Swarm" type="Node" parent="."]
+script = ExtResource("swarm")
 
 [node name="WorldSync" type="Node" parent="."]
 script = ExtResource("world_sync")

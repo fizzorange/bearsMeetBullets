@@ -18,6 +18,7 @@ var local_player: Player
 var control: GameControl
 var builder: Builder
 var sync: WorldSync
+var swarm: Swarm
 
 
 ## True when this machine runs the game logic (host, dedicated server, or

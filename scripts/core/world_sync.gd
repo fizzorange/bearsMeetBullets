@@ -4,7 +4,7 @@ extends Node
 ##
 ## The server runs all game logic. Each tick it sends clients:
 ## - reliable events: objects spawned, destroyed, or changing sprite;
-## - an unreliable snapshot: positions of things that steer (players, bears)
+## - an unreliable snapshot: positions of players (bears and bullets: see Swarm)
 ##   plus the kill count;
 ## - each client's own stats (health, hunger, inventory) for its HUD.
 ## Clients send their held keys every tick and one-off actions (build, wake,
@@ -15,7 +15,7 @@ extends Node
 ##
 ## Smoothing: your own player moves instantly on your machine (prediction)
 ## and is corrected against the server's answer (see Player.reconcile). Other
-## players and bears are drawn a few ticks in the past, blending between the
+## players are drawn a few ticks in the past, blending between the
 ## two snapshots around that moment, so packets arriving unevenly over the
 ## internet don't make them stutter.
 ##
@@ -46,7 +46,8 @@ var _removed_scene_ids: Array[int] = []
 ## Clients that have loaded the world and receive updates.
 var _ready_peers: Array[int] = []
 var _events: Array = []
-var _tick := 0
+## Server: ticks since the world started.
+var tick := 0
 ## Client interpolation: server tick we're drawing, newest tick received, and
 ## recent (tick, position) samples per object id.
 var _render_tick := -1.0
@@ -76,6 +77,16 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if Game.sync == self:
 		Game.sync = null
+
+
+func ready_peers() -> Array[int]:
+	return _ready_peers
+
+
+## Client: our best guess of the server's current tick (the newest snapshot
+## we could have received by now).
+func server_now() -> int:
+	return _client_tick + _best_offset
 
 
 func allocate_id() -> int:
@@ -142,7 +153,7 @@ func _physics_process(_delta: float) -> void:
 	if not Game.authority:
 		_interpolate()
 		return
-	_tick += 1
+	tick += 1
 	if _ready_peers.is_empty():
 		_events.clear()
 		return
@@ -150,7 +161,7 @@ func _physics_process(_delta: float) -> void:
 		for peer in _ready_peers:
 			_receive_events.rpc_id(peer, _events)
 		_events.clear()
-	if _tick % SNAPSHOT_INTERVAL != 0:
+	if tick % SNAPSHOT_INTERVAL != 0:
 		return
 	var ids := PackedInt32Array()
 	var positions := PackedVector2Array()
@@ -160,10 +171,10 @@ func _physics_process(_delta: float) -> void:
 			positions.append(obj.position)
 	var kills := Game.control.kills if Game.control else 0
 	for peer in _ready_peers:
-		_receive_snapshot.rpc_id(peer, _tick, kills, ids, positions)
+		_receive_snapshot.rpc_id(peer, tick, kills, ids, positions)
 		var p := Game.player_for_peer(peer)
 		if p:
-			_receive_stats.rpc_id(peer, _tick, p.pack_stats(), p.position, p.processed_seq)
+			_receive_stats.rpc_id(peer, tick, p.pack_stats(), p.position, p.processed_seq)
 
 
 ## Everything a newly joined client needs to match the current world.
@@ -194,6 +205,8 @@ func _client_ready() -> void:
 	# only once), then start sending this client live updates.
 	_flush_events_to_ready_peers()
 	_receive_events.rpc_id(peer, _full_state())
+	if Game.swarm:
+		Game.swarm.send_full_state(peer)
 	_ready_peers.append(peer)
 	_spawn_player(peer)
 
@@ -275,19 +288,19 @@ func _client_spawn(scene: Node, ev: Array) -> void:
 # every packet that arrives after a newer one, which jitter causes a lot);
 # they carry the server tick and are sorted here instead.
 @rpc("authority", "call_remote", "unreliable")
-func _receive_snapshot(tick: int, kills: int, ids: PackedInt32Array, positions: PackedVector2Array) -> void:
-	if tick > _latest_snapshot_tick:
-		_latest_snapshot_tick = tick
+func _receive_snapshot(server_tick: int, kills: int, ids: PackedInt32Array, positions: PackedVector2Array) -> void:
+	if server_tick > _latest_snapshot_tick:
+		_latest_snapshot_tick = server_tick
 		if Game.control:
 			Game.control.kills = kills
-	_offsets.append(Vector2i(_client_tick, tick - _client_tick))
+	_offsets.append(Vector2i(_client_tick, server_tick - _client_tick))
 	while _offsets[0].x < _client_tick - CLOCK_WINDOW:
 		_offsets.pop_front()
 	_best_offset = _offsets[0].y
 	for o in _offsets:
 		_best_offset = maxi(_best_offset, o.y)
 	if _render_tick < 0:
-		_render_tick = tick - INTERP_DELAY
+		_render_tick = server_tick - INTERP_DELAY
 	for i in ids.size():
 		var id := ids[i]
 		var obj: GameObject = objects.get(id)
@@ -297,24 +310,24 @@ func _receive_snapshot(tick: int, kills: int, ids: PackedInt32Array, positions: 
 		if list.is_empty():
 			obj.position = positions[i]
 			obj.reset_physics_interpolation()
-		var sample := Vector3(positions[i].x, positions[i].y, tick)
+		var sample := Vector3(positions[i].x, positions[i].y, server_tick)
 		var at := list.size()
-		while at > 0 and list[at - 1].z > tick:
+		while at > 0 and list[at - 1].z > server_tick:
 			at -= 1
-		if at > 0 and list[at - 1].z == tick:
+		if at > 0 and list[at - 1].z == server_tick:
 			continue
 		# Too old to matter (we've already drawn past it).
-		if at == 0 and not list.is_empty() and tick < _render_tick:
+		if at == 0 and not list.is_empty() and server_tick < _render_tick:
 			continue
 		list.insert(at, sample)
 		_samples[id] = list
 
 
 @rpc("authority", "call_remote", "unreliable")
-func _receive_stats(tick: int, stats: PackedFloat32Array, server_pos: Vector2, ack: int) -> void:
-	if tick <= _latest_stats_tick:
+func _receive_stats(server_tick: int, stats: PackedFloat32Array, server_pos: Vector2, ack: int) -> void:
+	if server_tick <= _latest_stats_tick:
 		return
-	_latest_stats_tick = tick
+	_latest_stats_tick = server_tick
 	var me := Game.local_player
 	if me:
 		me.unpack_stats(stats)

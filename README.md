@@ -15,16 +15,16 @@ Like a Minecraft server: the host's game runs the world and everyone else joins 
 
     godot --headless --path . -- --server --port=7777
 
-Each player has their own health, hunger, tools and resources. Bears chase the nearest player. Furnaces drop the finished metal bar in front of them for anyone to pick up. With other players around, R respawns just you at the crash site; when you're playing alone it restarts the whole world as before.
+Each player has their own health, hunger, tools and resources. Bears chase the nearest player. Smelted metal goes to whoever put the rock in the furnace. With other players around, R respawns just you at the crash site and your body stays where you died; when you're playing alone it restarts the whole world as before.
 
 Skins go by join order: the host (or first player) uses `spr_player`, the second `spr_player2`, the third `spr_player3`, and everyone after that `spr_player3` in a shade of grey.
 
-Movement is smoothed for internet play: your own player moves instantly on your screen (client-side prediction, corrected against the server), and other players and bears are drawn ~130 ms in the past, blended between server snapshots. Tested through a simulated connection with 120 ms delay, ±40 ms jitter and 3% packet loss.
+Movement is smoothed for internet play: your own player moves instantly on your screen (client-side prediction, corrected against the server), other players are drawn ~130 ms in the past, blended between server snapshots, and bears are extrapolated along their last known path. Tested through a simulated connection with 120 ms delay, ±40 ms jitter and 3% packet loss.
 
 For testing you can skip the menu with `-- --host` or `-- --join=ADDRESS:PORT`.
 
 ## How to play
-You crash-landed. Stay fed, gather resources, build defenses. Bears start arriving from the east after about 80 seconds and keep coming faster.
+You crash-landed. Stay fed, gather resources, build defenses. Bears start arriving from the east after about 80 seconds and keep coming faster. After 5 minutes the spawners start multiplying every time they fire, so the horde grows exponentially (capped at 5000 bears). The top left shows your kills and how many bears are on the map.
 
 | Key | Action |
 |---|---|
@@ -46,10 +46,11 @@ Berries and mushrooms restore hunger. Avoid the poison ones: poison mushrooms sc
 - `scripts/core/game_sprite.gd` (`GameSprite`) plays sprite strips at their original fps; `sprite_data.gd` holds each sprite's frames, origin and collision mask.
 - `scripts/core/game_control.gd`: reads this machine's keyboard into player input/actions (sent to the server on clients), applies actions, keeps the kill count.
 - `scripts/core/net.gd` (`Net` autoload): hosting, joining, leaving, and switching between menu and game.
-- `scripts/core/world_sync.gd` (`WorldSync`): server-authoritative replication. The server runs all game logic and sends clients spawns/removals/sprite changes (reliable), positions of players and bears every tick (unreliable), and each client's own stats. Clients send held keys every tick and actions (build, wake, restart...) as they happen.
+- `scripts/core/swarm.gd` (`Swarm`): every bear and bullet, kept in plain arrays with a spatial grid instead of one node each, and drawn in two batches. Handles thousands of bears (about 2 ms per tick for 5000 bears and 100 turrets). It also networks them: spawns, deaths and turret shots reliably, positions of nearby bears 15 times a second and far ones about twice a second.
+- `scripts/core/world_sync.gd` (`WorldSync`): server-authoritative replication. The server runs all game logic and sends clients spawns/removals/sprite changes (reliable), player positions (unreliable), and each client's own stats. Clients send held keys every tick and actions (build, wake, restart...) as they happen.
 - `scripts/core/settings.gd` (`Settings` autoload): volume settings and the last server joined, saved to `user://settings.cfg`.
 - `scripts/ui/main_menu.gd` + `scenes/main_menu.tscn`: the main menu (the game's main scene).
-- `scripts/objects/*.gd`: one script per object (player, build cursor, bear, turret, ...). Every number (costs, damage, timers) matches the original.
+- `scripts/objects/*.gd`: one script per object (player, build cursor, turret, spawner, ...).
 - `assets/audio/music/menu_theme_temp.ogg`: temporary main menu theme; `death_theme.ogg` loops on the death screen (both on the Music bus, default 20%). Audio buses are in `default_bus_layout.tres`.
 - `scripts/ui/hud.gd`: the HUD, using the original GUI coordinates and the original Arial/Papyrus bitmap fonts.
 - `objects/*.tscn` are reusable scenes. `scenes/main.tscn` places all 323 original instances on the original layers (z-index matches GameMaker depth). Processing order follows the scene tree, so don't reorder those layers.
@@ -59,6 +60,6 @@ These are part of how the original plays and are preserved:
 - Diagonal movement is faster: each held key moves you the full speed on its own axis.
 - Bears deal contact damage every tick; campfires hurt you too.
 - God mode (G) is a one-shot boost, not a toggle, and its 8 px/tick speed stays.
-- Turrets fire one bullet per bear in range, but every bullet aims at the bear nearest the turret.
+- Turrets fire one bullet per bear in range, but every bullet aims at the bear nearest the turret. (They now fly as one bullet carrying the whole volley's damage, which plays the same, and vanish just past their target. Turrets face left when shooting left.)
 
 The `legacy` branch and the `base-version` tag hold the code before the rewrite.

@@ -17,6 +17,7 @@ const SLEEP_HUNGER_DRAIN := 1.0
 const CAMPFIRE_DAMAGE := 2.0
 
 const SPR_DEAD := "spr_player_dead"
+const CORPSE_SCENE := preload("res://objects/corpse.tscn")
 ## Sprite prefix per skin: idle is "<prefix>", running "<prefix>_run_left/right".
 ## Skin 0 is the host (or first player), 1 the next to join, 2 the third.
 ## Everyone after that uses the third skin in a shade of grey.
@@ -125,7 +126,11 @@ func apply_net_extra(extra: Dictionary) -> void:
 
 
 ## Back to a fresh start at the crash site (multiplayer respawn).
+## The body stays where we died.
 func respawn() -> void:
+	if is_dead:
+		var body_skin := skin
+		Game.spawn(CORPSE_SCENE, position, Game.LAYER_PLAYER, func(c: Corpse) -> void: c.skin = body_skin)
 	position = Game.PLAYER_SPAWN
 	reset_physics_interpolation()
 	walk_speed = 3.0
